@@ -140,4 +140,18 @@ Import → Thẻ ghi nhớ → **Dán chữ**: mỗi dòng `từ : nghĩa`, tác
 | Không tìm thấy câu hỏi nào | Mỗi câu bắt đầu ở đầu dòng bằng `Câu 1:` hoặc `1.` |
 | Không tách được từ – nghĩa / Thiếu dấu : | Thêm `:` giữa từ và nghĩa, hoặc dùng kiểu 2 có đánh số |
 | Thiếu từ hoặc nghĩa | Dòng có dấu phân cách nhưng một bên trống |
-| File PDF không có chữ | Dùng file Word gốc, hoặc xuất PDF từ Word thay vì scan |
+| File PDF không có chữ | Dùng file Word gốc, xuất PDF từ Word, hoặc dùng **Quét bằng AI** |
+
+---
+
+## 5. Quét bằng AI
+
+Dùng khi file không theo các mẫu ở trên: bản scan, ảnh chụp đề, bảng phức tạp, hoặc khi chỉ muốn lấy một phần nội dung.
+
+- Import → chọn loại bộ → tab **Quét bằng AI** → chọn file `.docx`, `.pdf` hoặc ảnh (`.png`, `.jpg`, `.webp`).
+- Ô **Yêu cầu cho AI** (không bắt buộc, tối đa 500 ký tự), ví dụ: `Lấy từ và nghĩa tiếng Việt, bỏ ví dụ`, `Đáp án đúng là chữ màu đỏ`.
+- File có chữ: AI nhận chữ kèm định dạng (đậm, gạch chân, màu, tô nền), nên vẫn nhận ra đáp án được đánh dấu.
+- PDF scan, ảnh, hoặc khi bật **Đọc như ảnh**: AI đọc thẳng trang file. Giới hạn 30 trang, 15 MB.
+- Mỗi tài khoản **5 lượt / ngày** (đặt lại lúc 0:00 giờ Việt Nam). Quét lỗi, không ra kết quả, hoặc bấm Hủy thì không mất lượt.
+- Kết quả luôn qua màn **Xem lại**. AI có thể sai; câu AI không chắc đáp án được tô vàng.
+- Nội dung file được gửi cho Google Gemini để xử lý.

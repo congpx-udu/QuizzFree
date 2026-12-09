@@ -20,6 +20,6 @@ describe('extractFile', () => {
     expect(lines.length).toBeGreaterThan(20)
   })
   test('messages are Vietnamese', () => {
-    expect(importErrorMessage(new ImportError('no-text'))).toBe('File PDF này không có chữ (có thể là bản scan). Hiện chưa hỗ trợ PDF dạng ảnh.')
+    expect(importErrorMessage(new ImportError('no-text'))).toBe('File PDF này không có chữ (có thể là bản scan). Hãy dùng tab "Quét bằng AI" để đọc bản scan.')
   })
 })

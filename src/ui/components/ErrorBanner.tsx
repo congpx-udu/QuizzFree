@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 
 const EVENT = 'qf:error'
 
-/** Report a failed action so the user sees it (e.g. storage full). */
+/** Report a failed action so the user sees it (e.g. server unreachable). */
 export function reportError(e: unknown) {
   const message = e instanceof Error ? e.message : 'Có lỗi xảy ra, thao tác chưa được lưu.'
   window.dispatchEvent(new CustomEvent(EVENT, { detail: message }))

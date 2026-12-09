@@ -6,24 +6,29 @@ import { parseMcq } from '../../import/parseMcq'
 import { parseFlashcardsWithMode, parsePastedCards } from '../../import/parseFlashcards'
 import type { ParsedCard, ParsedQuestion } from '../../types'
 import { Button, Field, Page, TextArea } from '../components/ui'
+import { AiScanPanel } from '../components/AiScanPanel'
+import type { AiScanResult } from '../../data/backend'
 
 export interface Draft {
   type: 'mcq' | 'flashcard'
   name: string
   sourceFileName: string | null
-  source: 'file' | 'paste'
+  source: 'file' | 'paste' | 'ai'
   questions?: ParsedQuestion[]
   cards?: ParsedCard[]
-  /** Shown on the review screen when cards were paired line by line. */
-  notice?: string
+  /** Shown on the review screen (pair-mode hint, AI notes). */
+  notices?: string[]
 }
+
+type Tab = 'file' | 'paste' | 'ai'
+const TAB_LABEL: Record<Tab, string> = { file: 'Tải file', paste: 'Dán chữ', ai: 'Quét bằng AI' }
 
 const baseName = (f: string) => f.replace(/\.[^.]+$/, '')
 
 export function ImportPage() {
   const nav = useNavigate()
   const [mode, setMode] = useState<'mcq' | 'flashcard' | null>(null)
-  const [tab, setTab] = useState<'file' | 'paste'>('file')
+  const [tab, setTab] = useState<Tab>('file')
   const [name, setName] = useState('')
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -43,7 +48,7 @@ export function ImportPage() {
       else {
         const { cards, mode } = parseFlashcardsWithMode(lines)
         draft.cards = cards
-        if (mode === 'pairs') draft.notice = 'File không có dấu phân cách, thẻ được ghép theo cặp dòng (dòng trên là từ, dòng dưới là nghĩa). Hãy kiểm tra vài thẻ đầu và cuối xem có bị lệch không.'
+        if (mode === 'pairs') draft.notices = ['File không có dấu phân cách, thẻ được ghép theo cặp dòng (dòng trên là từ, dòng dưới là nghĩa). Hãy kiểm tra vài thẻ đầu và cuối xem có bị lệch không.']
       }
       if (!(draft.questions ?? draft.cards)!.length) {
         setError(mode === 'mcq'
@@ -66,11 +71,25 @@ export function ImportPage() {
     goReview({ type: 'flashcard', name: name.trim() || 'Bộ thẻ mới', sourceFileName: null, source: 'paste', cards })
   }
 
+  const handleAi = (r: AiScanResult, file: File) => {
+    if (!mode) return
+    const notices = ['Kết quả do AI tạo, hãy kiểm tra trước khi lưu.', ...r.notices]
+    if (r.usedFallback) notices.push('Đã quét bằng bản Lite, hãy kiểm tra kỹ hơn.')
+    goReview({
+      type: mode, name: name.trim() || baseName(file.name), sourceFileName: file.name, source: 'ai',
+      questions: mode === 'mcq' ? r.questions ?? [] : undefined,
+      cards: mode === 'flashcard' ? r.cards ?? [] : undefined,
+      notices,
+    })
+  }
+
+  const tabs: Tab[] = mode === 'flashcard' ? ['file', 'paste', 'ai'] : ['file', 'ai']
+
   const modeBtn = (m: 'mcq' | 'flashcard', icon: React.ReactNode, title: string, desc: string) => (
     <button
       type="button"
       aria-pressed={mode === m}
-      onClick={() => { setMode(m); setError(''); if (m === 'mcq') setTab('file') }}
+      onClick={() => { setMode(m); setError(''); if (m === 'mcq' && tab === 'paste') setTab('file') }}
       className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-colors ${mode === m ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:border-brand/50'}`}
     >
       <span className={`mt-0.5 rounded-xl p-2 ${mode === m ? 'bg-brand text-white' : 'bg-brand-soft text-brand'}`}>{icon}</span>
@@ -90,12 +109,12 @@ export function ImportPage() {
 
       {mode && (
         <section className="mt-6">
-          {mode === 'flashcard' && (
-            <div role="tablist" className="mb-4 inline-flex rounded-xl bg-brand-soft p-1">
-              {(['file', 'paste'] as const).map((t) => (
+          {(
+            <div role="tablist" className="mb-4 inline-flex flex-wrap rounded-xl bg-brand-soft p-1">
+              {tabs.map((t) => (
                 <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => { setTab(t); setError('') }}
                   className={`min-h-10 rounded-lg px-4 text-[15px] font-semibold ${tab === t ? 'bg-surface text-ink shadow-sm' : 'text-ink-soft'}`}>
-                  {t === 'file' ? 'Tải file' : 'Dán chữ'}
+                  {TAB_LABEL[t]}
                 </button>
               ))}
             </div>
@@ -103,7 +122,9 @@ export function ImportPage() {
 
           <div className="mb-4"><Field label="Tên bộ" value={name} onChange={(e) => setName(e.target.value)} placeholder="Để trống sẽ lấy theo tên file" /></div>
 
-          {tab === 'file' ? (
+          {tab === 'ai' ? (
+            <AiScanPanel key={mode} mode={mode} onResult={handleAi} />
+          ) : tab === 'file' ? (
             <label
               onDragOver={(e) => { e.preventDefault(); setDrag(true) }}
               onDragLeave={() => setDrag(false)}
