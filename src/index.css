@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK", sans-serif;
+  --color-paper: #f5f6fb;
+  --color-surface: #ffffff;
+  --color-ink: #1f1b4d;
+  --color-ink-soft: #5b5880;
+  --color-line: #e3e4f0;
+  --color-brand: #4f46e5;
+  --color-brand-dark: #3f37c9;
+  --color-brand-soft: #eceafe;
+  --color-marker: #ffe15a;
+  --color-good: #15803d;
+  --color-good-soft: #e7f6ec;
+  --color-bad: #dc2626;
+  --color-bad-soft: #fdecec;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3c7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #12111f;
+    --color-surface: #1c1b2e;
+    --color-ink: #ecebff;
+    --color-ink-soft: #a6a4c8;
+    --color-line: #2f2d48;
+    --color-brand: #8b85ff;
+    --color-brand-dark: #a7a2ff;
+    --color-brand-soft: #2a2752;
+    --color-marker: #8a7414;
+    --color-good: #4ade80;
+    --color-good-soft: #133222;
+    --color-bad: #f87171;
+    --color-bad-soft: #3a1717;
+    --color-warn: #fbbf24;
+    --color-warn-soft: #3a2c0b;
+  }
+}
+
+html, body { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+/* The signature: a highlighter stroke, like the marks teachers put on answer keys. */
+.marker {
+  background-image: linear-gradient(100deg, transparent 0.2em, var(--color-marker) 0.3em, var(--color-marker) calc(100% - 0.3em), transparent calc(100% - 0.15em));
+  background-size: 100% 0.55em;
+  background-position: 0 88%;
+  background-repeat: no-repeat;
+  padding: 0 0.15em;
+}
+
+:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 10px; }
+
+/* Flashcard flip */
+.flip { perspective: 1200px; }
+.flip-inner { transition: transform 0.45s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
+.flip-inner.is-flipped { transform: rotateY(180deg); }
+.flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner { transition: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+.pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
