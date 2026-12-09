@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://RENDER_HOST/api/:path*"
+      "destination": "https://quizzfree.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
