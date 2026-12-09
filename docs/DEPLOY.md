@@ -57,7 +57,7 @@ Gói miễn phí của Render "ngủ" sau 15 phút không dùng. Lần mở đ�
 
 ## 4. Vercel (giao diện)
 
-1. Sửa `vercel.json`: thay `RENDER_HOST` bằng tên miền Render, ví dụ `quizzfree-api.onrender.com`. Commit và push.
+1. `vercel.json` đã trỏ `/api` tới `quizzfree.onrender.com`. Nếu đổi tên service trên Render thì sửa lại chỗ này.
 2. https://vercel.com → **Add New** → *Project* → chọn repo. Framework: **Vite**, Build: `npm run build`, Output: `dist`. Không cần biến môi trường.
 3. Deploy xong, quay lại Render và kiểm tra `FRONTEND_ORIGIN` đúng bằng địa chỉ Vercel.
 
