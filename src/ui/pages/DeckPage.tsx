@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router'
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
 import * as repo from '../../data/repo'
 import { buildCardQuiz } from '../../study/cardQuiz'
+import { QUIZ_KINDS, type QuizKind } from '../../study/quizSession'
+import { KIND_LABEL } from '../copy'
 import type { Card, Deck, Question } from '../../types'
 import { CardEditor, QuestionEditor } from '../components/Editors'
 import { ActionBar, Button, Page, Toggle } from '../components/ui'
@@ -17,6 +19,8 @@ export function DeckPage() {
   const [newName, setNewName] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [opts, setOpts] = useState({ shuffleQuestions: true, shuffleOptions: true, shuffleCards: true, reverse: false, onlyUnknown: false })
+  const [kinds, setKinds] = useState<QuizKind[]>(['choice'])
+  const toggleKind = (k: QuizKind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : QUIZ_KINDS.filter((x) => x === k || ks.includes(x))))
 
   useEffect(() => {
     (async () => {
@@ -46,11 +50,11 @@ export function DeckPage() {
     }
   }
   const start = () => {
-    if (isMcq) nav(`/deck/${id}/quiz`, { state: { shuffleQuestions: opts.shuffleQuestions, shuffleOptions: opts.shuffleOptions } })
+    if (isMcq) nav(`/deck/${id}/quiz`, { state: { shuffleQuestions: opts.shuffleQuestions, shuffleOptions: opts.shuffleOptions, kinds } })
     else nav(`/deck/${id}/cards`, { state: { shuffle: opts.shuffleCards, reverse: opts.reverse, onlyUnknown: opts.onlyUnknown } })
   }
   const cardQuizOk = !isMcq && buildCardQuiz(cards, { shuffle: false, reverse: opts.reverse }).length > 0
-  const startCardQuiz = () => nav(`/deck/${id}/quiz`, { state: { shuffleQuestions: opts.shuffleCards, reverse: opts.reverse } })
+  const startCardQuiz = () => nav(`/deck/${id}/quiz`, { state: { shuffleQuestions: opts.shuffleCards, reverse: opts.reverse, kinds } })
 
   return (
     <Page>
@@ -100,6 +104,23 @@ export function DeckPage() {
         )}
       </section>
 
+      <section className="mt-5" aria-labelledby="kinds-title">
+        <h2 id="kinds-title" className="text-[15px] font-semibold">Dạng câu hỏi khi làm bài</h2>
+        <p className="text-sm text-ink-soft">Chọn một hoặc nhiều dạng, các câu sẽ được trộn xen kẽ.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {QUIZ_KINDS.map((k) => {
+            const on = kinds.includes(k)
+            return (
+              <button key={k} type="button" aria-pressed={on} onClick={() => toggleKind(k)}
+                className={`min-h-11 rounded-xl border-2 px-3.5 text-[15px] font-semibold transition-colors ${on ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink-soft hover:border-brand/50'}`}>
+                {KIND_LABEL[k]}
+              </button>
+            )
+          })}
+        </div>
+        {kinds.length === 0 && <p className="mt-2 text-sm text-bad">Chọn ít nhất một dạng câu hỏi.</p>}
+      </section>
+
       <h2 className="mt-8 text-lg font-bold">{isMcq ? 'Danh sách câu hỏi' : 'Danh sách thẻ'}</h2>
       <div className="mt-3 space-y-3">
         {isMcq
@@ -110,11 +131,11 @@ export function DeckPage() {
 
       <ActionBar>
         {isMcq ? (
-          <Button className="flex-1" onClick={start} disabled={playable === 0}>Bắt đầu</Button>
+          <Button className="flex-1" onClick={start} disabled={playable === 0 || kinds.length === 0}>Bắt đầu</Button>
         ) : (
           <>
             <Button variant="secondary" className="flex-1" onClick={start} disabled={playable === 0}>Lật thẻ</Button>
-            <Button className="flex-1" onClick={startCardQuiz} disabled={!cardQuizOk} title={cardQuizOk ? undefined : 'Cần ít nhất 2 thẻ có nghĩa khác nhau'}>Trắc nghiệm</Button>
+            <Button className="flex-1" onClick={startCardQuiz} disabled={!cardQuizOk || kinds.length === 0} title={cardQuizOk ? undefined : 'Cần ít nhất 2 thẻ có nghĩa khác nhau'}>Làm bài</Button>
           </>
         )}
       </ActionBar>

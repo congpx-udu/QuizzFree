@@ -58,7 +58,7 @@ test('flashcard deck quiz: show word, pick meaning, retry wrong', async () => {
   })
   const { user } = renderApp(`/deck/${d.id}`)
   await user.click(await screen.findByLabelText('Xáo thẻ'))
-  await user.click(screen.getByRole('button', { name: 'Trắc nghiệm' }))
+  await user.click(screen.getByRole('button', { name: 'Làm bài' }))
   expect(await screen.findByText('apple')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /con chó/ }))
   expect(await screen.findByText('Sai rồi')).toBeInTheDocument()
@@ -70,4 +70,50 @@ test('flashcard deck quiz: show word, pick meaning, retry wrong', async () => {
   await user.click(screen.getByRole('button', { name: 'Làm lại câu sai' }))
   expect(await screen.findByText('Câu 1/1')).toBeInTheDocument()
   expect(screen.getByText('apple')).toBeInTheDocument()
+})
+
+async function oneQuestionDeck() {
+  return repo.createDeck({
+    name: 'Một câu', type: 'mcq', sourceFileName: null,
+    questions: [{ text: 'Thủ đô của Việt Nam?', options: ['Hà Nội', 'Huế', 'Đà Nẵng', 'Cần Thơ'], correctIndex: 0, warnings: [] }],
+  })
+}
+
+async function startWithOnly(kindLabel: string) {
+  const d = await oneQuestionDeck()
+  const r = renderApp(`/deck/${d.id}`)
+  await r.user.click(await r.findByRole('button', { name: 'Trắc nghiệm', pressed: true }))
+  await r.user.click(r.getByRole('button', { name: kindLabel, pressed: false }))
+  await r.user.click(r.getByRole('button', { name: 'Bắt đầu' }))
+  return r
+}
+
+test('kind: type the answer (no diacritics → correct with hint)', async () => {
+  const { user } = await startWithOnly('Điền đáp án')
+  await user.type(await screen.findByLabelText('Nhập đáp án'), 'ha noi{enter}')
+  expect(await screen.findByText('Đúng rồi!')).toBeInTheDocument()
+  expect(screen.getByText(/Chú ý dấu/)).toBeInTheDocument()
+})
+
+test('kind: select from dropdown', async () => {
+  const { user } = await startWithOnly('Chọn trong danh sách')
+  await user.selectOptions(await screen.findByLabelText('Chọn đáp án'), 'Huế')
+  await user.click(screen.getByRole('button', { name: 'Kiểm tra' }))
+  expect(await screen.findByText('Sai rồi')).toBeInTheDocument()
+  expect(screen.getByText('Hà Nội')).toBeInTheDocument()
+})
+
+test('kind: true/false', async () => {
+  const { user } = await startWithOnly('Đúng / Sai')
+  const shown = await screen.findByTestId('candidate')
+  const isRight = shown.textContent === 'Hà Nội'
+  await user.click(screen.getByRole('button', { name: isRight ? 'Đúng' : 'Sai' }))
+  expect(await screen.findByText('Đúng rồi!')).toBeInTheDocument()
+})
+
+test('cannot start with no kind selected', async () => {
+  const d = await oneQuestionDeck()
+  const { user } = renderApp(`/deck/${d.id}`)
+  await user.click(await screen.findByRole('button', { name: 'Trắc nghiệm', pressed: true }))
+  expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeDisabled()
 })

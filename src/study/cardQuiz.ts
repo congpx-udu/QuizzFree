@@ -21,6 +21,6 @@ export function buildCardQuiz(
   return pool.map((c) => {
     const wrong = shuffle(answers.filter((a) => a !== c.a), rng).slice(0, 3)
     const options = shuffle([c.a, ...wrong], rng)
-    return { questionId: c.id, text: c.q, options, correctIndex: options.indexOf(c.a) }
+    return { questionId: c.id, kind: 'choice' as const, text: c.q, options, correctIndex: options.indexOf(c.a), answer: c.a }
   })
 }

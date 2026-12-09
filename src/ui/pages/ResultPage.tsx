@@ -1,12 +1,12 @@
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import type { QuizItem } from '../../study/quizSession'
+import type { QuizItem, QuizResponse } from '../../study/quizSession'
 import type { QuizOpts } from './QuizPage'
-import { LETTERS } from '../copy'
+import { KIND_LABEL } from '../copy'
 import { ActionBar, Button, Page } from '../components/ui'
 
 interface ResultState {
   items: QuizItem[]
-  answers: (number | null)[]
+  responses: (QuizResponse | null)[]
   result: { score: number; total: number; wrongQuestionIds: string[] }
   opts: QuizOpts
 }
@@ -16,9 +16,9 @@ export function ResultPage() {
   const nav = useNavigate()
   const st = useLocation().state as ResultState | null
   if (!st) return <Navigate to={`/deck/${id}`} replace />
-  const { items, answers, result, opts } = st
+  const { items, responses, result, opts } = st
   const pct = result.total ? Math.round((result.score / result.total) * 100) : 0
-  const wrong = items.map((it, i) => ({ it, a: answers[i] })).filter(({ it, a }) => a !== it.correctIndex)
+  const wrong = items.map((it, i) => ({ it, r: responses[i] })).filter(({ r }) => !r?.correct)
   const R = 52, C = 2 * Math.PI * R
   const { onlyIds: _prev, ...base } = opts
 
@@ -43,11 +43,13 @@ export function ResultPage() {
         <section className="mt-8">
           <h2 className="text-lg font-bold">Câu làm sai ({wrong.length})</h2>
           <ul className="mt-3 space-y-3">
-            {wrong.map(({ it, a }) => (
+            {wrong.map(({ it, r }) => (
               <li key={it.questionId} className="rounded-2xl border border-line bg-surface p-4">
-                <p className="font-semibold">{it.text}</p>
-                <p className="mt-2 text-[15px] text-bad">Bạn chọn: {a === null ? 'chưa trả lời' : `${LETTERS[a]}. ${it.options[a]}`}</p>
-                <p className="mt-1 text-[15px] text-good">Đáp án: <span className="marker font-semibold text-ink">{`${LETTERS[it.correctIndex]}. ${it.options[it.correctIndex]}`}</span></p>
+                <div className="text-xs font-semibold text-ink-soft">{KIND_LABEL[it.kind]}</div>
+                <p className="mt-1 font-semibold">{it.text}</p>
+                {it.kind === 'truefalse' && <p className="mt-2 text-[15px] text-ink-soft">Đáp án được hỏi: {it.candidate}</p>}
+                <p className="mt-1 text-[15px] text-bad">Bạn trả lời: {r ? r.given : 'chưa trả lời'}</p>
+                <p className="mt-1 text-[15px] text-good">Đáp án đúng: <span className="marker font-semibold text-ink">{it.answer}</span></p>
               </li>
             ))}
           </ul>

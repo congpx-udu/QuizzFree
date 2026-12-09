@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buildQuiz, scoreQuiz } from '../src/study/quizSession'
+import { buildQuiz, respond, scoreQuiz } from '../src/study/quizSession'
 import { buildCardQueue } from '../src/study/cardSession'
 import type { Card, Question } from '../src/types'
 
@@ -20,7 +20,8 @@ describe('quiz', () => {
   })
   test('score; unanswered counts as wrong', () => {
     const items = buildQuiz([Q('1', 0), Q('2', 1), Q('3', 2)], { shuffleQuestions: false, shuffleOptions: false })
-    expect(scoreQuiz(items, [0, 3, null])).toEqual({ score: 1, total: 3, wrongQuestionIds: ['2', '3'] })
+    const r = [respond(items[0], 0), respond(items[1], 3), null]
+    expect(scoreQuiz(items, r)).toEqual({ score: 1, total: 3, wrongQuestionIds: ['2', '3'] })
   })
 })
 

@@ -1,4 +1,5 @@
 import type { CardWarning, McqWarning } from '../types'
+import type { QuizKind } from '../study/quizSession'
 
 export const MCQ_WARNING_TEXT: Record<McqWarning, string> = {
   'no-answer': 'Chưa có đáp án đúng',
@@ -14,3 +15,10 @@ export function cardWarningText(w: CardWarning, source: 'file' | 'paste'): strin
 }
 
 export const LETTERS = 'ABCDEF'
+
+export const KIND_LABEL: Record<QuizKind, string> = {
+  choice: 'Trắc nghiệm',
+  truefalse: 'Đúng / Sai',
+  type: 'Điền đáp án',
+  select: 'Chọn trong danh sách',
+}

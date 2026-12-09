@@ -3,7 +3,8 @@
 Website ôn tập cá nhân: tải file **Word (.docx)** hoặc **PDF**, hoặc dán chữ, để tạo **bộ trắc nghiệm A/B/C/D** hoặc **bộ thẻ ghi nhớ**, sau đó làm bài và lật thẻ.
 
 - Tự nhận đáp án đúng khi đáp án được gạch chân, in đậm, tô màu, highlight, hoặc có dòng `Đáp án: X`.
-- Bộ thẻ có 2 chế độ: lật thẻ, và trắc nghiệm (hiện từ, chọn nghĩa đúng trong 4 lựa chọn).
+- Bộ thẻ có 2 chế độ: lật thẻ, và làm bài (hiện từ, hỏi nghĩa).
+- Khi làm bài, chọn một hoặc nhiều dạng câu hỏi để trộn: Trắc nghiệm, Đúng / Sai, Điền đáp án (gõ, chấp nhận thiếu dấu kèm nhắc), Chọn trong danh sách.
 - Thẻ ghi nhớ: `từ: nghĩa` trên một dòng, bảng 2 cột, hoặc từ và nghĩa trên 2 dòng (danh sách đánh số của Word).
 - Có màn hình xem lại sau khi import: mục chưa chắc được tô vàng để sửa.
 - Tài khoản (đăng ký/đăng nhập), hướng dẫn lần đầu (onboarding), sao lưu/khôi phục JSON.
