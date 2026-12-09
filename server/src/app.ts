@@ -1,0 +1,23 @@
+import express from 'express'
+import cookieParser from 'cookie-parser'
+import type { Config } from './config'
+import type { Collections } from './db'
+import type { AiScanner } from './ai/types'
+import { errorHandler, notFound } from './http'
+
+export interface AppDeps { col: Collections; config: Config; ai: AiScanner }
+
+export function createApp(deps: AppDeps): express.Express {
+  const app = express()
+  app.set('trust proxy', 1)
+  app.disable('x-powered-by')
+  const api = express.Router()
+  api.use(express.json({ limit: '5mb' }))
+  api.use(cookieParser())
+  api.get('/health', (_req, res) => { res.json({ ok: true }) })
+  void deps
+  api.use(() => { throw notFound() })
+  app.use('/api', api)
+  app.use(errorHandler)
+  return app
+}
