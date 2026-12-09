@@ -6,6 +6,7 @@ import { assignKinds, buildQuiz, respond, scoreQuiz, type QuizItem, type QuizKin
 import { buildCardQuiz } from '../../study/cardQuiz'
 import { LETTERS } from '../copy'
 import { Button, Page } from '../components/ui'
+import { reportError } from '../components/ErrorBanner'
 
 /** For flashcard decks: shuffleQuestions = shuffle cards, reverse = show meaning and ask for the word. */
 export interface QuizOpts { shuffleQuestions: boolean; shuffleOptions?: boolean; reverse?: boolean; onlyIds?: string[]; kinds?: QuizKind[] }
@@ -130,7 +131,7 @@ export function QuizPage() {
   const finish = useCallback(async () => {
     if (!items) return
     const r = scoreQuiz(items, responses)
-    await repo.saveAttempt({ deckId: id, date: Date.now(), ...r })
+    try { await repo.saveAttempt({ deckId: id, date: Date.now(), ...r }) } catch (e) { reportError(e) }
     nav(`/deck/${id}/result`, { replace: true, state: { items, responses, result: r, opts } })
   }, [items, responses, id, nav, opts])
 

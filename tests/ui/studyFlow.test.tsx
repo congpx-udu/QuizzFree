@@ -117,3 +117,29 @@ test('cannot start with no kind selected', async () => {
   await user.click(await screen.findByRole('button', { name: 'Trắc nghiệm', pressed: true }))
   expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeDisabled()
 })
+
+import { vi } from 'vitest'
+
+test('I7: storage full → result still shown and a visible error banner', async () => {
+  const d = await oneQuestionDeck()
+  const { user } = renderApp(`/deck/${d.id}`)
+  await user.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+  await user.click(await screen.findByRole('button', { name: /Hà Nội/ }))
+  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError') })
+  try {
+    await user.click(screen.getByRole('button', { name: 'Xem kết quả' }))
+    expect(await screen.findByText('1/1')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bộ nhớ trình duyệt đã đầy')
+  } finally { spy.mockRestore() }
+})
+
+test('I7: storage full while editing a deck → visible error banner', async () => {
+  const d = await oneQuestionDeck()
+  const { user } = renderApp(`/deck/${d.id}`)
+  const input = await screen.findByLabelText('Nội dung câu 1')
+  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError') })
+  try {
+    await user.type(input, '!')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bộ nhớ trình duyệt đã đầy')
+  } finally { spy.mockRestore() }
+})

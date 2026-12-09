@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import * as repo from '../../data/repo'
 import { buildCardQueue, type CardItem } from '../../study/cardSession'
 import { Button, Page } from '../components/ui'
+import { reportError } from '../components/ErrorBanner'
 
 interface CardOpts { shuffle: boolean; reverse: boolean; onlyUnknown: boolean }
 
@@ -27,7 +28,7 @@ export function FlashcardPage() {
   const card = queue?.[i]
   const mark = useCallback(async (known: boolean) => {
     if (!card) return
-    await repo.setCardKnown(card.cardId, known)
+    await repo.setCardKnown(card.cardId, known).catch(reportError)
     if (!known) setUnknownCount((n) => n + 1)
     setFlipped(false)
     setI((x) => x + 1)

@@ -13,6 +13,7 @@ import { ResultPage } from './ui/pages/ResultPage'
 import { FlashcardPage } from './ui/pages/FlashcardPage'
 import { GuidePage } from './ui/pages/GuidePage'
 import { BackupPage } from './ui/pages/BackupPage'
+import { ErrorBanner } from './ui/components/ErrorBanner'
 
 function Private({ children, shell = true }: { children: ReactNode; shell?: boolean }) {
   const { user } = useAuth()
@@ -48,5 +49,5 @@ function AppRoutes() {
 }
 
 export default function App() {
-  return <AuthProvider><AppRoutes /></AuthProvider>
+  return <AuthProvider><ErrorBanner /><AppRoutes /></AuthProvider>
 }

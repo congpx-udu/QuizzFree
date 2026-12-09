@@ -8,6 +8,7 @@ import { KIND_LABEL } from '../copy'
 import type { Card, Deck, Question } from '../../types'
 import { CardEditor, QuestionEditor } from '../components/Editors'
 import { ActionBar, Button, Page, Toggle } from '../components/ui'
+import { reportError } from '../components/ErrorBanner'
 
 export function DeckPage() {
   const { id = '' } = useParams()
@@ -38,8 +39,8 @@ export function DeckPage() {
   const playable = isMcq ? questions.length - unresolved : cards.length
   const unknown = cards.filter((c) => !c.known).length
 
-  const saveQ = (q: Question) => { setQuestions((qs) => qs.map((x) => (x.id === q.id ? q : x))); repo.upsertQuestion(q) }
-  const saveC = (c: Card) => { setCards((cs) => cs.map((x) => (x.id === c.id ? c : x))); repo.upsertCard(c) }
+  const saveQ = (q: Question) => { setQuestions((qs) => qs.map((x) => (x.id === q.id ? q : x))); repo.upsertQuestion(q).catch(reportError) }
+  const saveC = (c: Card) => { setCards((cs) => cs.map((x) => (x.id === c.id ? c : x))); repo.upsertCard(c).catch(reportError) }
   const addItem = async () => {
     if (isMcq) {
       const q: Question = { id: repo.newId(), deckId: id, order: questions.length, text: '', options: ['', '', '', ''], correctIndex: null, warnings: ['no-answer', 'empty-question'] }
@@ -124,8 +125,8 @@ export function DeckPage() {
       <h2 className="mt-8 text-lg font-bold">{isMcq ? 'Danh sách câu hỏi' : 'Danh sách thẻ'}</h2>
       <div className="mt-3 space-y-3">
         {isMcq
-          ? questions.map((q, i) => <QuestionEditor key={q.id} index={i} q={q} onChange={(nq) => saveQ({ ...q, ...nq })} onDelete={() => { setQuestions(questions.filter((x) => x.id !== q.id)); repo.deleteItem('question', q.id) }} />)
-          : cards.map((c, i) => <CardEditor key={c.id} index={i} c={c} source="file" onChange={(nc) => saveC({ ...c, ...nc })} onDelete={() => { setCards(cards.filter((x) => x.id !== c.id)); repo.deleteItem('card', c.id) }} />)}
+          ? questions.map((q, i) => <QuestionEditor key={q.id} index={i} q={q} onChange={(nq) => saveQ({ ...q, ...nq })} onDelete={() => { setQuestions(questions.filter((x) => x.id !== q.id)); repo.deleteItem('question', q.id).catch(reportError) }} />)
+          : cards.map((c, i) => <CardEditor key={c.id} index={i} c={c} source="file" onChange={(nc) => saveC({ ...c, ...nc })} onDelete={() => { setCards(cards.filter((x) => x.id !== c.id)); repo.deleteItem('card', c.id).catch(reportError) }} />)}
       </div>
       <Button variant="secondary" className="mt-3 w-full" onClick={addItem}><Plus size={18} /> {isMcq ? 'Thêm câu' : 'Thêm thẻ'}</Button>
 
