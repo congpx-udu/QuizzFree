@@ -17,7 +17,7 @@ const MESSAGES: Record<ImportErrorCode, string> = {
   'unsupported-type': 'Chỉ hỗ trợ file Word (.docx) và PDF (.pdf).',
   'legacy-doc': 'File .doc đời cũ chưa được hỗ trợ. Hãy mở bằng Word và chọn "Lưu thành" → .docx.',
   corrupt: 'Không đọc được file này. File có thể bị hỏng, có mật khẩu, hoặc không đúng định dạng.',
-  'no-text': 'File PDF này không có chữ (có thể là bản scan). Hiện chưa hỗ trợ PDF dạng ảnh.',
+  'no-text': 'File PDF này không có chữ (có thể là bản scan). Hãy dùng tab "Quét bằng AI" để đọc bản scan.',
   'too-large': 'File quá lớn (tối đa 20 MB).',
 }
 
