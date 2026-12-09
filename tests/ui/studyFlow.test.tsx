@@ -143,3 +143,13 @@ test('I7: storage full while editing a deck → visible error banner', async () 
     expect(await screen.findByRole('alert')).toHaveTextContent('Bộ nhớ trình duyệt đã đầy')
   } finally { spy.mockRestore() }
 })
+
+test('deck page has visible ways back to the home screen', async () => {
+  const d = await oneQuestionDeck()
+  const { user } = renderApp(`/deck/${d.id}`)
+  await user.click(await screen.findByRole('link', { name: 'Tất cả bộ' }))
+  expect(await screen.findByText('Hôm nay ôn gì?')).toBeInTheDocument()
+  await user.click(screen.getByRole('link', { name: /Một câu/ }))
+  await user.click(await screen.findByRole('link', { name: 'Trang chủ' }))
+  expect(await screen.findByText('Hôm nay ôn gì?')).toBeInTheDocument()
+})

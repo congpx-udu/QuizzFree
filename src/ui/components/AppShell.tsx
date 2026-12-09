@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { BookOpen, DatabaseBackup, FileQuestion, LogOut, Upload } from 'lucide-react'
+import { BookOpen, DatabaseBackup, FileQuestion, Home, LogOut, Upload } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 
 export function Logo() {
@@ -57,9 +57,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
           <Logo />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Link to="/" aria-label="Trang chủ" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold text-ink-soft hover:bg-brand-soft hover:text-ink">
+              <Home size={18} aria-hidden /> <span className="hidden sm:inline">Trang chủ</span>
+            </Link>
             <Link to="/import" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold text-brand hover:bg-brand-soft">
-              <Upload size={18} /> <span className="hidden sm:inline">Import</span>
+              <Upload size={18} aria-hidden /> <span className="hidden sm:inline">Import</span>
             </Link>
             <UserMenu />
           </div>
