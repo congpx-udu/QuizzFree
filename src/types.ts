@@ -10,3 +10,10 @@ export interface Card { id: string; deckId: string; order: number; front: string
 export interface Attempt { id: string; deckId: string; date: number; score: number; total: number; wrongQuestionIds: string[] }
 
 export interface User { id: string; username: string; displayName: string; createdAt: number; onboarded: boolean }
+
+export interface DeckSummary extends Deck {
+  itemCount: number
+  knownCount: number
+  unresolvedCount: number
+  lastScore: { score: number; total: number } | null
+}

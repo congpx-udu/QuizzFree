@@ -1,4 +1,4 @@
-import type { Attempt, Card, Deck, ParsedCard, ParsedQuestion, Question } from '../types'
+import type { Attempt, Card, Deck, DeckSummary, ParsedCard, ParsedQuestion, Question } from '../types'
 import { LocalStore, type Store, type UserData } from './store'
 
 let store: Store | null = null
@@ -21,12 +21,7 @@ async function update<T>(fn: (d: UserData) => T): Promise<T> {
 
 export const newId = () => crypto.randomUUID()
 
-export interface DeckSummary extends Deck {
-  itemCount: number
-  knownCount: number
-  unresolvedCount: number
-  lastScore: { score: number; total: number } | null
-}
+export type { DeckSummary } from '../types'
 
 export async function createDeck(input: {
   name: string; type: Deck['type']; sourceFileName: string | null; questions?: ParsedQuestion[]; cards?: ParsedCard[]
