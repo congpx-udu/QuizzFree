@@ -43,6 +43,9 @@ D. Huế
       <p className="mt-3 text-[15px] text-ink-soft">
         Xem đầy đủ quy tắc trong <Link to="/guide" className="font-semibold text-brand">Định dạng file</Link>.
       </p>
+      <p className="mt-3 text-[15px] text-ink-soft">
+        File không theo mẫu, bản scan hay ảnh chụp đề? Dùng <b>Quét bằng AI</b> ở trang Import và gõ yêu cầu, ví dụ "lấy từ và nghĩa tiếng Việt".
+      </p>
     </>
   )
 }

@@ -7,47 +7,49 @@ Website ôn tập cá nhân: tải file **Word (.docx)** hoặc **PDF**, hoặc 
 - Khi làm bài, chọn một hoặc nhiều dạng câu hỏi để trộn: Trắc nghiệm, Đúng / Sai, Điền đáp án (gõ, chấp nhận thiếu dấu kèm nhắc), Chọn trong danh sách.
 - Thẻ ghi nhớ: `từ: nghĩa` trên một dòng, bảng 2 cột, hoặc từ và nghĩa trên 2 dòng (danh sách đánh số của Word).
 - Có màn hình xem lại sau khi import: mục chưa chắc được tô vàng để sửa.
-- Tài khoản (đăng ký/đăng nhập), hướng dẫn lần đầu (onboarding), sao lưu/khôi phục JSON.
-- Mọi thứ chạy trên trình duyệt, file không gửi đi đâu.
+- **Quét bằng AI** (Google Gemini): cho file không theo mẫu, bản scan, ảnh chụp đề; gõ yêu cầu như "lấy từ và nghĩa tiếng Việt, bỏ ví dụ". 5 lượt/tài khoản/ngày.
+- Tài khoản trên máy chủ: dữ liệu lưu trong MongoDB theo từng tài khoản, đăng nhập máy nào cũng thấy. Có sao lưu/khôi phục JSON.
 
 📄 **Quy tắc soạn file:** [docs/HUONG_DAN_DINH_DANG_FILE.md](docs/HUONG_DAN_DINH_DANG_FILE.md) (trong web: menu tài khoản → Định dạng file).
+🚀 **Triển khai (Atlas + Render + Vercel):** [docs/DEPLOY.md](docs/DEPLOY.md)
+
+## Kiến trúc
+
+```
+Trình duyệt ──/api──▶ Vercel (web tĩnh, chuyển tiếp /api) ──▶ Render (Express API) ──▶ MongoDB Atlas
+     └──── quét AI: gửi file thẳng tới Render kèm vé dùng một lần ────▶ Gemini API
+```
+
+- Đọc file Word/PDF và tách câu hỏi/thẻ chạy **trên trình duyệt**. Server chỉ nhận kết quả đã tách.
+- Khi quét bằng AI: file có chữ được gửi dưới dạng chữ kèm thẻ định dạng (`[b]`, `[u]`, `[c=#FF0000]`…); bản scan và ảnh được gửi nguyên file.
+- Đăng nhập bằng cookie `httpOnly`, mật khẩu băm bcrypt.
 
 ## Chạy trên máy
 
-Yêu cầu Node.js 20 trở lên.
+Yêu cầu Node.js 22 trở lên.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm test           # chạy test (vitest)
-npm run build      # build ra thư mục dist/
+cp server/.env.example server/.env   # điền MONGODB_URI, SESSION_SECRET, GEMINI_API_KEY
+npm run server:dev   # API: http://localhost:8787
+npm run dev          # web: http://localhost:5173
+npm test             # chạy test (vitest, có MongoDB trong bộ nhớ)
+npm run build        # build web ra dist/
 ```
 
+Chưa có Atlas hay key AI: chạy `npx tsx server/src/devFake.ts` thay cho `npm run server:dev` (MongoDB trong bộ nhớ, AI giả).
+
 File mẫu để thử nằm trong `data_demo/`.
-
-## Deploy lên Vercel
-
-1. Import repo này trên Vercel.
-2. Framework: **Vite**, Build command: `npm run build`, Output: `dist`.
-3. `vercel.json` đã có rewrite để các đường dẫn như `/deck/...` chạy được khi tải lại trang.
-
-**Render** chưa cần dùng. Nó dành cho giai đoạn sau, khi có backend (database thật, đồng bộ tài khoản, API cho AI hỗ trợ scan file).
-
-## Lưu ý về tài khoản và dữ liệu (giai đoạn hiện tại)
-
-- Tài khoản và dữ liệu lưu trong **localStorage của trình duyệt**. Mật khẩu được băm (PBKDF2-SHA256), không lưu mật khẩu gốc.
-- Cách này chỉ tách dữ liệu giữa những người dùng chung **một trình duyệt**. Đây **chưa phải bảo mật kiểu máy chủ** và **không đồng bộ** giữa các máy.
-- Xóa dữ liệu trình duyệt sẽ mất dữ liệu, nên hãy dùng **Sao lưu** thường xuyên.
-- Lớp lưu trữ đi qua interface `Store` (`src/data/store.ts`) và các hàm trong `src/auth/auth.ts`, để sau này thay bằng API/DB mà không phải sửa giao diện.
 
 ## Cấu trúc
 
 ```
-src/import/   đọc file (extractDocx, extractPdf), tách câu hỏi (parseMcq), tách thẻ (parseFlashcards)
-src/data/     lưu trữ localStorage theo tài khoản, sao lưu/khôi phục
-src/auth/     đăng ký, đăng nhập (local)
+src/import/   đọc file (extractDocx, extractPdf), tách câu hỏi/thẻ, chuyển sang chữ có thẻ định dạng cho AI (markup)
+src/data/     Backend (HttpBackend gọi API), repo, sao lưu
+src/auth/     trạng thái đăng nhập
 src/study/    logic làm bài, lật thẻ
 src/ui/       giao diện (React + Tailwind)
-tests/        test, gồm cả test trên file mẫu trong data_demo/
-docs/         thiết kế, kế hoạch, hướng dẫn định dạng file
+server/src/   API Express: auth, decks, backup, ai (Gemini, hạn mức, vé quét)
+tests/        test giao diện, logic, API (supertest + mongodb-memory-server)
+docs/         thiết kế, kế hoạch, hướng dẫn định dạng file, triển khai
 ```
