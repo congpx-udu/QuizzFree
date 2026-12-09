@@ -43,10 +43,31 @@ test('flashcards: flip, mark, review unknown', async () => {
   })
   const { user } = renderApp(`/deck/${d.id}`)
   await user.click(await screen.findByLabelText('Xáo thẻ'))
-  await user.click(screen.getByRole('button', { name: 'Bắt đầu' }))
+  await user.click(screen.getByRole('button', { name: 'Lật thẻ' }))
   await user.click(await screen.findByRole('button', { name: /apple/ }))
   expect(await screen.findByText('quả táo')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Đã thuộc' }))
   await user.click(await screen.findByRole('button', { name: 'Chưa thuộc' }))
   expect(await screen.findByRole('button', { name: 'Ôn lại thẻ chưa thuộc (1)' })).toBeInTheDocument()
+})
+
+test('flashcard deck quiz: show word, pick meaning, retry wrong', async () => {
+  const d = await repo.createDeck({
+    name: 'Từ vựng', type: 'flashcard', sourceFileName: null,
+    cards: [{ front: 'apple', back: 'quả táo', warnings: [] }, { front: 'dog', back: 'con chó', warnings: [] }],
+  })
+  const { user } = renderApp(`/deck/${d.id}`)
+  await user.click(await screen.findByLabelText('Xáo thẻ'))
+  await user.click(screen.getByRole('button', { name: 'Trắc nghiệm' }))
+  expect(await screen.findByText('apple')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /con chó/ }))
+  expect(await screen.findByText('Sai rồi')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Tiếp' }))
+  expect(await screen.findByText('dog')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /con chó/ }))
+  await user.click(screen.getByRole('button', { name: 'Xem kết quả' }))
+  expect(await screen.findByText('1/2')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Làm lại câu sai' }))
+  expect(await screen.findByText('Câu 1/1')).toBeInTheDocument()
+  expect(screen.getByText('apple')).toBeInTheDocument()
 })

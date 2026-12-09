@@ -1,5 +1,6 @@
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import type { QuizItem } from '../../study/quizSession'
+import type { QuizOpts } from './QuizPage'
 import { LETTERS } from '../copy'
 import { ActionBar, Button, Page } from '../components/ui'
 
@@ -7,7 +8,7 @@ interface ResultState {
   items: QuizItem[]
   answers: (number | null)[]
   result: { score: number; total: number; wrongQuestionIds: string[] }
-  opts: { shuffleQuestions: boolean; shuffleOptions: boolean }
+  opts: QuizOpts
 }
 
 export function ResultPage() {
@@ -19,7 +20,7 @@ export function ResultPage() {
   const pct = result.total ? Math.round((result.score / result.total) * 100) : 0
   const wrong = items.map((it, i) => ({ it, a: answers[i] })).filter(({ it, a }) => a !== it.correctIndex)
   const R = 52, C = 2 * Math.PI * R
-  const base = { shuffleQuestions: opts.shuffleQuestions, shuffleOptions: opts.shuffleOptions }
+  const { onlyIds: _prev, ...base } = opts
 
   return (
     <Page>
@@ -59,7 +60,7 @@ export function ResultPage() {
           <Button className="flex-1" onClick={() => nav(`/deck/${id}/quiz`, { replace: true, state: { ...base, onlyIds: result.wrongQuestionIds } })}>Làm lại câu sai</Button>
         )}
       </ActionBar>
-      <div className="mt-3 text-center"><Button variant="ghost" onClick={() => nav(`/deck/${id}`)}>Về bộ câu hỏi</Button></div>
+      <div className="mt-3 text-center"><Button variant="ghost" onClick={() => nav(`/deck/${id}`)}>Về trang bộ</Button></div>
     </Page>
   )
 }

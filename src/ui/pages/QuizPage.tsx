@@ -3,10 +3,12 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import { Check, X } from 'lucide-react'
 import * as repo from '../../data/repo'
 import { buildQuiz, scoreQuiz, type QuizItem } from '../../study/quizSession'
+import { buildCardQuiz } from '../../study/cardQuiz'
 import { LETTERS } from '../copy'
 import { Button, Page } from '../components/ui'
 
-interface QuizOpts { shuffleQuestions: boolean; shuffleOptions: boolean; onlyIds?: string[] }
+/** For flashcard decks: shuffleQuestions = shuffle cards, reverse = show meaning and pick the word. */
+export interface QuizOpts { shuffleQuestions: boolean; shuffleOptions?: boolean; reverse?: boolean; onlyIds?: string[] }
 
 export function QuizPage() {
   const { id = '' } = useParams()
@@ -18,10 +20,16 @@ export function QuizPage() {
   const [answers, setAnswers] = useState<(number | null)[]>([])
 
   useEffect(() => {
-    repo.getQuestions(id).then((qs) => {
-      const built = buildQuiz(qs, opts)
+    let alive = true
+    ;(async () => {
+      const deck = await repo.getDeck(id)
+      const built = deck?.type === 'flashcard'
+        ? buildCardQuiz(await repo.getCards(id), { shuffle: opts.shuffleQuestions, reverse: !!opts.reverse, onlyIds: opts.onlyIds })
+        : buildQuiz(await repo.getQuestions(id), { shuffleQuestions: opts.shuffleQuestions, shuffleOptions: opts.shuffleOptions ?? true, onlyIds: opts.onlyIds })
+      if (!alive) return
       setItems(built); setAnswers(built.map(() => null)); setI(0)
-    })
+    })()
+    return () => { alive = false }
   }, [id, opts])
 
   const item = items?.[i]

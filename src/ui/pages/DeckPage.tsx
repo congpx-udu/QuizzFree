@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
 import * as repo from '../../data/repo'
+import { buildCardQuiz } from '../../study/cardQuiz'
 import type { Card, Deck, Question } from '../../types'
 import { CardEditor, QuestionEditor } from '../components/Editors'
 import { ActionBar, Button, Page, Toggle } from '../components/ui'
@@ -48,6 +49,8 @@ export function DeckPage() {
     if (isMcq) nav(`/deck/${id}/quiz`, { state: { shuffleQuestions: opts.shuffleQuestions, shuffleOptions: opts.shuffleOptions } })
     else nav(`/deck/${id}/cards`, { state: { shuffle: opts.shuffleCards, reverse: opts.reverse, onlyUnknown: opts.onlyUnknown } })
   }
+  const cardQuizOk = !isMcq && buildCardQuiz(cards, { shuffle: false, reverse: opts.reverse }).length > 0
+  const startCardQuiz = () => nav(`/deck/${id}/quiz`, { state: { shuffleQuestions: opts.shuffleCards, reverse: opts.reverse } })
 
   return (
     <Page>
@@ -106,7 +109,14 @@ export function DeckPage() {
       <Button variant="secondary" className="mt-3 w-full" onClick={addItem}><Plus size={18} /> {isMcq ? 'Thêm câu' : 'Thêm thẻ'}</Button>
 
       <ActionBar>
-        <Button className="flex-1" onClick={start} disabled={playable === 0}>Bắt đầu</Button>
+        {isMcq ? (
+          <Button className="flex-1" onClick={start} disabled={playable === 0}>Bắt đầu</Button>
+        ) : (
+          <>
+            <Button variant="secondary" className="flex-1" onClick={start} disabled={playable === 0}>Lật thẻ</Button>
+            <Button className="flex-1" onClick={startCardQuiz} disabled={!cardQuizOk} title={cardQuizOk ? undefined : 'Cần ít nhất 2 thẻ có nghĩa khác nhau'}>Trắc nghiệm</Button>
+          </>
+        )}
       </ActionBar>
     </Page>
   )

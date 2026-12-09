@@ -15,7 +15,7 @@ function Slide1({ name }: { name: string }) {
         </div>
         <div className="rounded-2xl border border-line bg-surface p-4">
           <div className="font-bold">Thẻ ghi nhớ</div>
-          <p className="mt-1 text-[15px] text-ink-soft">Từ và nghĩa. Lật thẻ, đánh dấu đã thuộc, ôn lại thẻ chưa thuộc.</p>
+          <p className="mt-1 text-[15px] text-ink-soft">Từ và nghĩa. Lật thẻ để học thuộc, hoặc làm trắc nghiệm chọn nghĩa đúng.</p>
         </div>
       </div>
     </>
