@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { Check, ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react'
 import * as repo from '../../data/repo'
 import { buildCardQuiz } from '../../study/cardQuiz'
 import { QUIZ_KINDS, type QuizKind } from '../../study/quizSession'
@@ -59,6 +59,9 @@ export function DeckPage() {
 
   return (
     <Page>
+      <Link to="/" className="-ml-1 mb-3 inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-[15px] font-semibold text-ink-soft hover:text-brand">
+        <ChevronLeft size={18} aria-hidden /> Tất cả bộ
+      </Link>
       {renaming ? (
         <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); await repo.renameDeck(id, newName); setDeck({ ...deck, name: newName.trim() || deck.name }); setRenaming(false) }}>
           <input aria-label="Tên bộ" autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} className="min-h-12 flex-1 rounded-xl border border-brand bg-surface px-3 text-xl font-bold outline-none" />
