@@ -29,6 +29,9 @@ services:
         value: "5"
       - key: AI_GLOBAL_DAILY_LIMIT
         value: "30"
+      # Browser → Vercel rewrite → Render proxy → app: 2 hops, so rate limits see the browser IP.
+      - key: TRUST_PROXY
+        value: "2"
       - key: REGISTER_PER_IP_DAILY
         value: "3"
       - key: FRONTEND_ORIGIN

@@ -15,10 +15,13 @@ export function sanitize(mode: ScanMode, raw: unknown): ParsedQuestion[] | Parse
       const q = obj(item)
       if (!q) continue
       const text = str(q.text)
-      const options = list(q.options).map(str).filter(Boolean).slice(0, 6)
+      // Keep each option's original position so dropping blanks never moves the answer.
+      const kept = list(q.options).map((o, i) => ({ o: str(o), i })).filter((x) => x.o).slice(0, 6)
+      const options = kept.map((x) => x.o)
       if (!text && !options.length) continue
       const ci = q.correctIndex
-      const correctIndex = typeof ci === 'number' && Number.isInteger(ci) && ci >= 0 && ci < options.length ? ci : null
+      const pos = typeof ci === 'number' && Number.isInteger(ci) ? kept.findIndex((x) => x.i === ci) : -1
+      const correctIndex = pos >= 0 ? pos : null
       const base: ParsedQuestion = { text, options, correctIndex, warnings: [] }
       out.push({ ...base, warnings: questionWarnings(base) })
     }

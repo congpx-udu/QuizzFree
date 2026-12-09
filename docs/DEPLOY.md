@@ -48,6 +48,7 @@ Lưu ý: gói AI trả phí cho cá nhân (Google AI Plus/Pro) **không** cộng
    | `PUBLIC_API_URL` | địa chỉ của chính service này, ví dụ `https://quizzfree-api.onrender.com` |
 
    `SESSION_SECRET` được Render tự sinh. Đổi nó sẽ đăng xuất mọi người.
+   `TRUST_PROXY=2` (đã có sẵn) để giới hạn đăng ký/đăng nhập tính theo IP người dùng chứ không phải IP của Vercel.
 3. Deploy xong, mở `https://<tên-service>.onrender.com/api/health`. Phải thấy `{"ok":true}`.
 
 `FRONTEND_ORIGIN` và `PUBLIC_API_URL` có thể điền sau khi có địa chỉ Vercel; sửa trong *Environment* rồi Render tự deploy lại.
@@ -75,7 +76,8 @@ Lỗi thường gặp:
 | Render báo lỗi kết nối Mongo | Chưa mở `0.0.0.0/0` ở Network Access, hoặc sai mật khẩu trong chuỗi |
 | Đăng nhập xong vẫn bị đẩy về trang đăng nhập | `vercel.json` còn `RENDER_HOST`, hoặc sai tên miền |
 | Quét AI báo "Không kết nối được máy chủ" | `FRONTEND_ORIGIN` khác địa chỉ web (thừa `/`, sai `https`), hoặc thiếu `PUBLIC_API_URL` |
-| Quét AI báo "AI đang lỗi" | Sai `GEMINI_API_KEY` hoặc tên model; xem log trên Render |
+| Quét AI báo "AI đang lỗi" | Sai `GEMINI_API_KEY` hoặc tên model, hoặc cả hai model đều quá tải; xem dòng `[ai]` trong log Render |
+| Kết quả ghi "Đã quét bằng bản Lite" | Model chính đang quá tải hoặc hết lượt trong ngày, app tự chuyển sang bản Lite. Bình thường |
 
 ## Chạy trên máy
 

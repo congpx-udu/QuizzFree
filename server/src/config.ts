@@ -14,6 +14,8 @@ export interface Config {
   production: boolean
   /** Accounts one IP may create per Vietnam day. */
   registerPerIpDaily: number
+  /** Proxy hops in front of the app (Express 'trust proxy'). Vercel rewrite + Render = 2. */
+  trustProxy: number
 }
 
 type Env = Record<string, string | undefined>
@@ -37,5 +39,6 @@ export function loadConfig(env: Env = process.env): Config {
     publicApiUrl: (env.PUBLIC_API_URL?.trim() ?? '').replace(/\/$/, ''),
     production: env.NODE_ENV === 'production',
     registerPerIpDaily: num(env.REGISTER_PER_IP_DAILY, 3),
+    trustProxy: num(env.TRUST_PROXY, 1),
   }
 }

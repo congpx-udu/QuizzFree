@@ -7,7 +7,7 @@ import type { AppDeps } from '../app'
 import { HttpError, nextVnMidnight, vnDay } from '../http'
 import { requireUser } from '../auth'
 import { refund, reserve, usedToday } from '../ai/quota'
-import { runScan } from '../ai/runScan'
+import { MAX_SCAN_LINES, runScan } from '../ai/runScan'
 import type { ScanMode, ScanPart } from '../ai/types'
 
 const MAX_FILE = 15 * 1024 * 1024
@@ -105,6 +105,7 @@ export function aiRoutes({ col, config, ai }: AppDeps): Router {
     } else {
       const text = String(req.body?.text ?? '')
       if (!text.trim()) throw new HttpError(400, 'invalid-input', 'Không có nội dung để quét.')
+      if (text.split('\n').length > MAX_SCAN_LINES) throw new HttpError(400, 'too-long', `File quá dài (tối đa ${MAX_SCAN_LINES} dòng), hãy tách nhỏ rồi quét.`)
       part = { text }
     }
 

@@ -6,6 +6,7 @@ import { systemPrompt, userPrompt } from '../../server/src/ai/prompt'
 import { AiQuotaError, type AiScanner } from '../../server/src/ai/types'
 import { loadConfig } from '../../server/src/config'
 import { HttpError } from '../../server/src/http'
+import type { ParsedQuestion } from '../../src/types'
 
 const config = loadConfig({ MONGODB_URI: 'x', SESSION_SECRET: 'y', GEMINI_MODEL: 'main', GEMINI_FALLBACK_MODEL: 'lite' })
 
@@ -63,11 +64,10 @@ test('runScan: primary quota error → fallback model answers, usedFallback true
 
 test('runScan: chunks run in order; a failed chunk gives a notice with its line range and partial items', async () => {
   const text = Array.from({ length: 900 }, (_, i) => `w${i} - m${i}`).join('\n')
-  let call = 0
   const scanner: AiScanner = {
     scan: async ({ part }) => {
       const first = 'text' in part ? part.text.split('\n')[0] : ''
-      if (++call === 2) throw new Error('boom')
+      if (first === 'w400 - m400') throw new Error('boom')
       return { cards: [{ front: first, back: 'x' }] }
     },
   }
@@ -102,4 +102,44 @@ test('runScan: aborted signal rejects', async () => {
   const p = runScan(scanner, { mode: 'mcq', prompt: '', part: { text: 'a' } }, config, ac.signal)
   ac.abort()
   await expect(p).rejects.toBeTruthy()
+})
+
+test('sanitize: dropped blank options do not shift the correct answer', () => {
+  const [q] = sanitize('mcq', { questions: [{ text: 'Q', options: ['', 'A', 'B', 'C'], correctIndex: 2 }] }) as ParsedQuestion[]
+  expect(q.options).toEqual(['A', 'B', 'C'])
+  expect(q.correctIndex).toBe(1)
+  const [q2] = sanitize('mcq', { questions: [{ text: 'Q', options: ['A', '  ', 'C'], correctIndex: 1 }] }) as ParsedQuestion[]
+  expect(q2.correctIndex).toBeNull()
+  expect(q2.warnings).toContain('no-answer')
+})
+
+const cardsFrom = (model: string) => ({ cards: [{ front: model, back: 'b' }] })
+
+test('runScan: primary hangs past its own timeout → fallback answers with a fresh timeout', async () => {
+  const seen: string[] = []
+  const scanner: AiScanner = {
+    scan: async (_i, { model, signal }) => {
+      seen.push(model)
+      if (model === 'main') return new Promise((_, rej) => signal.addEventListener('abort', () => rej(signal.reason)))
+      await new Promise((r) => setTimeout(r, 30))
+      if (signal.aborted) throw new Error('fallback got an already-spent signal')
+      return cardsFrom(model)
+    },
+  }
+  const out = await runScan(scanner, { mode: 'flashcard', prompt: '', part: { text: 'a - b' } }, config, new AbortController().signal, { attemptMs: 50 })
+  expect(seen).toEqual(['main', 'lite'])
+  expect(out.usedFallback).toBe(true)
+  expect(out.items).toHaveLength(1)
+})
+
+test('runScan: any primary error (bad JSON, 500) falls back; usedFallback only when the fallback succeeded', async () => {
+  const ok: AiScanner = { scan: async (_i, { model }) => { if (model === 'main') throw new SyntaxError('bad json'); return cardsFrom(model) } }
+  expect((await runScan(ok, { mode: 'flashcard', prompt: '', part: { text: 'a - b' } }, config, new AbortController().signal)).usedFallback).toBe(true)
+
+  const text = Array.from({ length: 401 }, (_, i) => `t${i} - n`).join('\n')
+  let n = 0
+  const firstChunkOnly: AiScanner = { scan: async (_i, { model }) => { n++; if (n === 1) return cardsFrom(model); throw new Error('down') } }
+  const out = await runScan(firstChunkOnly, { mode: 'flashcard', prompt: '', part: { text } }, config, new AbortController().signal)
+  expect(out.usedFallback).toBe(false)
+  expect(out.notices).toEqual(['AI không đọc được đoạn dòng 401–401.'])
 })

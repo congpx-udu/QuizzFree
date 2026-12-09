@@ -93,6 +93,6 @@ export class HttpBackend implements Backend {
     if (r.text !== undefined) form.set('text', r.text)
     if (r.file) form.set('file', r.file, r.file.name)
     const url = /^https?:/.test(scanUrl) ? scanUrl : this.base + scanUrl
-    return this.req<AiScanResult>('', { url, form, method: 'POST', headers: { 'X-Scan-Ticket': ticket }, signal })
+    return this.req<AiScanResult>('', { url, form, method: 'POST', headers: { 'X-Scan-Ticket': ticket }, signal, quiet401: true })
   }
 }

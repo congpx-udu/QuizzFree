@@ -6,8 +6,11 @@ import { sanitize } from './sanitize'
 import { AiQuotaError, type AiScanner, type ScanMode, type ScanPart } from './types'
 
 export const CHUNK_LINES = 400
+/** At most 10 chunks per scan, so one scan cannot use up the project's daily Gemini requests. */
+export const MAX_SCAN_LINES = 4000
 const PARALLEL = 2
-const CHUNK_TIMEOUT_MS = 90_000
+/** Each model attempt gets its own timeout; a hung primary still leaves the fallback a full window. */
+const ATTEMPT_TIMEOUT_MS = 45_000
 
 export interface ScanOutput { items: ParsedQuestion[] | ParsedCard[]; notices: string[]; usedFallback: boolean }
 
@@ -16,7 +19,9 @@ export async function runScan(
   input: { mode: ScanMode; prompt: string; part: ScanPart },
   config: Pick<Config, 'geminiModel' | 'geminiFallbackModel'>,
   signal: AbortSignal,
+  opts: { attemptMs?: number } = {},
 ): Promise<ScanOutput> {
+  const attemptMs = opts.attemptMs ?? ATTEMPT_TIMEOUT_MS
   const parts: { part: ScanPart; from: number; to: number }[] = []
   if ('text' in input.part) {
     let line = 1
@@ -31,15 +36,23 @@ export async function runScan(
   if (!parts.length) throw new HttpError(502, 'ai-empty', 'AI không tìm thấy nội dung phù hợp.')
 
   let usedFallback = false
+  const attempt = (part: ScanPart, model: string) =>
+    scanner.scan({ mode: input.mode, prompt: input.prompt, part }, { model, signal: AbortSignal.any([signal, AbortSignal.timeout(attemptMs)]) })
+  // Any primary failure (overload, quota, hang, unreadable answer) gets one try on the fallback model.
   const callOne = async (part: ScanPart) => {
-    const s = AbortSignal.any([signal, AbortSignal.timeout(CHUNK_TIMEOUT_MS)])
-    const args = { mode: input.mode, prompt: input.prompt, part }
     try {
-      return await scanner.scan(args, { model: config.geminiModel, signal: s })
+      return await attempt(part, config.geminiModel)
     } catch (e) {
-      if (!(e instanceof AiQuotaError) || signal.aborted) throw e
-      usedFallback = true
-      return scanner.scan(args, { model: config.geminiFallbackModel, signal: s })
+      if (signal.aborted) throw e
+      console.warn(`[ai] ${config.geminiModel} failed (${describe(e)}), trying ${config.geminiFallbackModel}`)
+      try {
+        const r = await attempt(part, config.geminiFallbackModel)
+        usedFallback = true
+        return r
+      } catch (e2) {
+        if (!signal.aborted) console.error(`[ai] ${config.geminiFallbackModel} failed too (${describe(e2)})`)
+        throw e2
+      }
     }
   }
 
@@ -68,4 +81,11 @@ export async function runScan(
   }
   const notices = failed.filter((p) => p.from > 0).map((p) => `AI không đọc được đoạn dòng ${p.from}–${p.to}.`)
   return { items: items as ParsedQuestion[] | ParsedCard[], notices, usedFallback }
+}
+
+function describe(e: unknown): string {
+  if (e instanceof AiQuotaError) return 'quota/overload'
+  const err = e as { name?: string; status?: number; message?: string }
+  if (err?.name === 'TimeoutError' || err?.name === 'AbortError') return 'timeout'
+  return [err?.name, err?.status, String(err?.message ?? e).slice(0, 160)].filter(Boolean).join(' ')
 }

@@ -193,3 +193,14 @@ test('client cancels mid-scan → Gemini call aborted and slot refunded', async 
   for (let i = 0; i < 50 && (await quota(a)).used !== 0; i++) await new Promise((r) => setTimeout(r, 20))
   expect((await quota(a)).used).toBe(0)
 })
+
+test('text longer than the scan cap → 400 too-long, no slot, no AI call', async () => {
+  const { a } = await user()
+  const text = Array.from({ length: 4001 }, (_, i) => `từ${i} - nghĩa${i}`).join('\n')
+  const r = await scan(a, { mode: 'flashcard', text })
+  expect(r.status).toBe(400)
+  expect(r.body.error).toEqual({ code: 'too-long', message: 'File quá dài (tối đa 4000 dòng), hãy tách nhỏ rồi quét.' })
+  expect(fake.calls).toBe(0)
+  expect((await quota(a)).used).toBe(0)
+  expect((await scan(a, { mode: 'flashcard', text: Array.from({ length: 4000 }, (_, i) => `t${i} - n`).join('\n') })).status).toBe(200)
+})

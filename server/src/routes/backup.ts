@@ -66,13 +66,27 @@ export function backupRoutes({ col, config }: AppDeps): Router {
       wrongQuestionIds: mode === 'merge' ? [] : a.wrongQuestionIds.map((q) => questionIds.get(q)).filter((x): x is string => !!x),
     }))
 
-    if (mode === 'replace') {
-      await Promise.all([col.decks.deleteMany({ userId }), col.questions.deleteMany({ userId }), col.cards.deleteMany({ userId }), col.attempts.deleteMany({ userId })])
+    // Write the new rows first; old rows are removed only once every insert succeeded.
+    // If an insert fails, the half-written new rows are removed and the old data stays.
+    const newIds = { decks: decks.map((d) => d._id), questions: questions.map((q) => q._id), cards: cards.map((c) => c._id), attempts: attempts.map((a) => a._id) }
+    try {
+      if (decks.length) await col.decks.insertMany(decks)
+      if (questions.length) await col.questions.insertMany(questions)
+      if (cards.length) await col.cards.insertMany(cards)
+      if (attempts.length) await col.attempts.insertMany(attempts)
+    } catch (e) {
+      await Promise.allSettled([
+        col.decks.deleteMany({ userId, _id: { $in: newIds.decks } }), col.questions.deleteMany({ userId, _id: { $in: newIds.questions } }),
+        col.cards.deleteMany({ userId, _id: { $in: newIds.cards } }), col.attempts.deleteMany({ userId, _id: { $in: newIds.attempts } }),
+      ])
+      throw e
     }
-    if (decks.length) await col.decks.insertMany(decks)
-    if (questions.length) await col.questions.insertMany(questions)
-    if (cards.length) await col.cards.insertMany(cards)
-    if (attempts.length) await col.attempts.insertMany(attempts)
+    if (mode === 'replace') {
+      await Promise.all([
+        col.decks.deleteMany({ userId, _id: { $nin: newIds.decks } }), col.questions.deleteMany({ userId, _id: { $nin: newIds.questions } }),
+        col.cards.deleteMany({ userId, _id: { $nin: newIds.cards } }), col.attempts.deleteMany({ userId, _id: { $nin: newIds.attempts } }),
+      ])
+    }
     res.json({ decks: decks.length })
   })
 
