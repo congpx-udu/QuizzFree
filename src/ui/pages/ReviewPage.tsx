@@ -37,6 +37,7 @@ export function ReviewPage() {
         <span className="font-semibold text-ink">{`${items.length} ${isMcq ? 'câu' : 'thẻ'} · ${warnCount} cảnh báo`}</span>
         {warnCount > 0 && <span>. Mục tô vàng cần bạn kiểm tra.</span>}
       </p>
+      {initial.notice && <p role="note" className="mt-3 rounded-xl bg-warn-soft p-3 text-[15px] text-warn">{initial.notice}</p>}
       <div className="mt-4"><Field label="Tên bộ" value={name} onChange={(e) => setName(e.target.value)} /></div>
       {warnCount > 0 && <div className="mt-2"><Toggle label="Chỉ xem mục có cảnh báo" checked={onlyWarn} onChange={setOnlyWarn} /></div>}
       {isMcq && <p className="mt-2 text-sm text-ink-soft">Chạm vào chữ cái để chọn đáp án đúng. Câu chưa có đáp án vẫn lưu được nhưng sẽ bị bỏ qua khi làm bài.</p>}

@@ -77,7 +77,7 @@ export async function buildDocx(kind: DocxKind): Promise<ArrayBuffer> {
 // ---------- PDF fixtures (pdf-lib, ASCII text with standard fonts) ----------
 import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib'
 
-export type PdfKind = 'color' | 'highlightAnnot' | 'noText'
+export type PdfKind = 'color' | 'highlightAnnot' | 'noText' | 'ruleUnderLast'
 
 export async function buildPdf(kind: PdfKind): Promise<ArrayBuffer> {
   const doc = await PDFDocument.create()
@@ -92,6 +92,13 @@ export async function buildPdf(kind: PdfKind): Promise<ArrayBuffer> {
       const red = kind === 'color' && i === 2
       page.drawText(t, { x: 60, y, size: 12, font, color: red ? rgb(1, 0, 0) : rgb(0, 0, 0) })
     })
+    if (kind === 'ruleUnderLast') {
+      // separator line across the page just under the last option, plus a real underline on B
+      const yD = 760 - 4 * 20
+      page.drawLine({ start: { x: 40, y: yD - 3 }, end: { x: 555, y: yD - 3 }, thickness: 0.8 })
+      const yB = 760 - 2 * 20
+      page.drawLine({ start: { x: 60, y: yB - 2 }, end: { x: 60 + font.widthOfTextAtSize('B. two', 12), y: yB - 2 }, thickness: 0.6 })
+    }
     if (kind === 'highlightAnnot') {
       const y = 760 - 3 * 20 // C row
       const annot = doc.context.obj({

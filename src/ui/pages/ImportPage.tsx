@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { FileUp, Layers, ListChecks, Loader2 } from 'lucide-react'
 import { extractFile, importErrorMessage } from '../../import/extractFile'
 import { parseMcq } from '../../import/parseMcq'
-import { parseFlashcardLines, parsePastedCards } from '../../import/parseFlashcards'
+import { parseFlashcardsWithMode, parsePastedCards } from '../../import/parseFlashcards'
 import type { ParsedCard, ParsedQuestion } from '../../types'
 import { Button, Field, Page, TextArea } from '../components/ui'
 
@@ -14,6 +14,8 @@ export interface Draft {
   source: 'file' | 'paste'
   questions?: ParsedQuestion[]
   cards?: ParsedCard[]
+  /** Shown on the review screen when cards were paired line by line. */
+  notice?: string
 }
 
 const baseName = (f: string) => f.replace(/\.[^.]+$/, '')
@@ -38,7 +40,11 @@ export function ImportPage() {
       const lines = await extractFile(file)
       const draft: Draft = { type: mode, name: name.trim() || baseName(file.name), sourceFileName: file.name, source: 'file' }
       if (mode === 'mcq') draft.questions = parseMcq(lines)
-      else draft.cards = parseFlashcardLines(lines)
+      else {
+        const { cards, mode } = parseFlashcardsWithMode(lines)
+        draft.cards = cards
+        if (mode === 'pairs') draft.notice = 'File không có dấu phân cách, thẻ được ghép theo cặp dòng (dòng trên là từ, dòng dưới là nghĩa). Hãy kiểm tra vài thẻ đầu và cuối xem có bị lệch không.'
+      }
       if (!(draft.questions ?? draft.cards)!.length) {
         setError(mode === 'mcq'
           ? 'Không tìm thấy câu hỏi nào. Mỗi câu cần bắt đầu bằng "Câu 1:" hoặc "1." và có đáp án "A." "B." …'

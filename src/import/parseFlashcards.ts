@@ -52,6 +52,17 @@ function pairMode(lines: Line[]): ParsedCard[] {
  * File lines: if a separator group appears in >= 50% of lines, use the group present in most lines
  * (ties → higher priority) for every line; otherwise fall back to pair mode.
  */
+export type FlashcardMode = 'separator' | 'list' | 'pairs'
+
+/** Same as parseFlashcardLines, also telling how cards were split (pairs = consecutive lines, may misalign). */
+export function parseFlashcardsWithMode(lines: Line[]): { cards: ParsedCard[]; mode: FlashcardMode } {
+  const texts = lines.map(lineText).filter((t) => t.trim())
+  let bestCount = 0
+  for (const g of GROUPS) bestCount = Math.max(bestCount, texts.filter((t) => g.some((s) => t.includes(s))).length)
+  const mode: FlashcardMode = bestCount && bestCount >= texts.length / 2 ? 'separator' : lines.some((l) => l.list) ? 'list' : 'pairs'
+  return { cards: parseFlashcardLines(lines), mode }
+}
+
 export function parseFlashcardLines(lines: Line[]): ParsedCard[] {
   const texts = lines.map(lineText).filter((t) => t.trim())
   let best: string[] | null = null

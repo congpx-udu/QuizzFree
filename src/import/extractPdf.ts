@@ -135,7 +135,9 @@ export async function extractPdf(data: ArrayBuffer): Promise<Line[]> {
             const ov = overlapX(b.x0, b.x1, x, x + w)
             if (ov < 0.5 * w) continue
             const thin = b.y1 - b.y0 <= Math.max(2, size * 0.15)
-            if (thin && b.y1 <= y + size * 0.1 && b.y0 >= y - size * 0.4) it.underline = true
+            // rules/borders much wider than the text are separators, not underlines
+            const tooWide = b.x1 - b.x0 > 2 * w + 4 * size
+            if (thin && !tooWide && b.y1 <= y + size * 0.1 && b.y0 >= y - size * 0.4) it.underline = true
             else if (pt.filled && !thin && pt.fill !== 'FFFFFF' && (b.x1 - b.x0) * (b.y1 - b.y0) < pageArea * 0.5 &&
               b.y0 <= y + size * 0.3 && b.y1 >= y + size * 0.5) it.highlight = true
           }

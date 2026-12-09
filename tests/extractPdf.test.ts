@@ -31,6 +31,11 @@ describe('extractPdf on generated fixtures', () => {
   test('highlight annotation marks answer', async () => {
     expect(parseMcq(await extractPdf(await buildPdf('highlightAnnot')))[0].correctIndex).toBe(2)
   })
+  test('I6: a page-wide separator rule under the last option is not an underline', async () => {
+    const [q] = parseMcq(await extractPdf(await buildPdf('ruleUnderLast')))
+    expect(q.correctIndex).toBe(1)
+    expect(q.warnings).toEqual([])
+  })
   test('image-only page → no lines', async () => {
     expect(await extractPdf(await buildPdf('noText'))).toEqual([])
   })

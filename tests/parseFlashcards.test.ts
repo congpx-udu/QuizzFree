@@ -64,3 +64,12 @@ describe('parseFlashcardLines pair mode', () => {
     expect(r[0].warnings).toEqual(['empty-side'])
   })
 })
+
+import { parseFlashcardsWithMode } from '../src/import/parseFlashcards'
+
+test('I5: pair mode is reported so the review screen can ask the user to check alignment', () => {
+  expect(parseFlashcardsWithMode(lines('a', 'nghĩa a', 'b', 'nghĩa b')).mode).toBe('pairs')
+  expect(parseFlashcardsWithMode(lines('a: x', 'b: y')).mode).toBe('separator')
+  const li = { ...L('x'), list: { label: '1.' } }
+  expect(parseFlashcardsWithMode([li, L('nghĩa')]).mode).toBe('list')
+})
