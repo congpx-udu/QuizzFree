@@ -5,10 +5,15 @@ const RE_QUESTION_CAU = /^\s*câu(?:\s*hỏi)?\s*(\d{1,3})\s*[.:)]?\s*/iu
 const RE_QUESTION_NUM = /^\s*(\d{1,3})\s*[.)]\s+/u
 const RE_OPTION = /^\s*([A-Fa-f])\s*[.):](?:\s+|$)/u
 const RE_INLINE_OPTION = /(?:\s{2,}|\t)([A-Fa-f])\s*[.)](?:\s+|$)/gu
-const RE_ANSWER = /^\s*(?:đáp\s*án|đa|answer|key)\s*[:：]\s*([A-Fa-f])(?![\p{L}\p{N}])/iu
+const ANSWER_WORD = String.raw`(?:đáp\s*án(?:\s*đúng)?(?:\s*là)?|đa|answer|key|chọn)`
+const RE_ANSWER = new RegExp(String.raw`^\s*${ANSWER_WORD}\s*[:：]?\s*([A-Fa-f])(?![\p{L}\p{N}])`, 'iu')
+/** "D. Huế    Đáp án: B" — answer written at the end of a line. */
+const RE_TRAILING_ANSWER = new RegExp(String.raw`(?:\s{2,}|\t|\s)${ANSWER_WORD}\s*[:：]\s*([A-Fa-f])\s*[.]?\s*$`, 'iu')
+/** Lines that look like an answer key but could not be read: never treat them as content. */
+const RE_ANSWERISH = /^\s*(?:đáp\s*án|answer)(?![\p{L}\p{N}])/iu
 
 interface DraftOption { label: FChar[]; content: FChar[] }
-interface Draft { num: number; text: string[]; options: DraftOption[]; answerLine: number | null }
+interface Draft { num: number; text: string[]; options: DraftOption[]; answerLine: number | null; answerConflict: boolean }
 
 const letterIndex = (l: string) => l.toUpperCase().charCodeAt(0) - 65
 
@@ -37,9 +42,13 @@ const nonSpace = (cs: FChar[]) => cs.filter((c) => c.ch.trim() !== '')
 function markedOptions(options: DraftOption[]): number[] {
   const marked = new Set<number>()
   for (const key of FLAG_KEYS) {
-    const hits = options.map((o) => {
+    const labelHit = options.map((o) => {
       const label = nonSpace(o.label).filter((c) => /[A-Za-z]/.test(c.ch))
-      if (label.length && label.every((c) => c.f[key])) return true
+      return label.length > 0 && label.every((c) => c.f[key])
+    })
+    const labelsShared = labelHit.every(Boolean)
+    const hits = options.map((o, i) => {
+      if (labelHit[i] && !labelsShared) return true
       const content = nonSpace(o.content)
       return content.length > 0 && content.filter((c) => c.f[key]).length / content.length >= 0.6
     })
@@ -57,7 +66,7 @@ function finish(d: Draft): ParsedQuestion {
   let correctIndex: number | null = null
   if (d.answerLine !== null && d.answerLine < options.length) {
     correctIndex = d.answerLine
-    if (marks.length && !(marks.length === 1 && marks[0] === d.answerLine)) warnings.push('answer-conflict')
+    if (d.answerConflict || (marks.length && !(marks.length === 1 && marks[0] === d.answerLine))) warnings.push('answer-conflict')
   } else if (marks.length === 1) {
     correctIndex = marks[0]
   } else if (marks.length > 1) {
@@ -77,43 +86,66 @@ export function parseMcq(input: Line[]): ParsedQuestion[] {
   const out: ParsedQuestion[] = []
   let cur: Draft | null = null
   const texts = lines.map(lineText)
+  // When the file uses "Câu N", bare "N." lines are statements inside a question, never new questions.
+  const usesCau = texts.some((t) => RE_QUESTION_CAU.test(t))
 
-  const hasOptionSoon = (i: number) => texts.slice(i + 1, i + 4).some((t) => /^\s*[Aa]\s*[.):]/.test(t))
+  const hasOptionSoon = (i: number) => texts.slice(i + 1, i + 9).some((t) => /^\s*[Aa]\s*[.):]/.test(t))
   const start = (num: number, rest: string) => {
     if (cur) out.push(finish(cur))
-    cur = { num, text: rest.trim() ? [rest] : [], options: [], answerLine: null }
+    cur = { num, text: rest.trim() ? [rest] : [], options: [], answerLine: null, answerConflict: false }
+  }
+  const setAnswer = (c: Draft | null, letter: string) => {
+    if (!c) return
+    const idx = letterIndex(letter)
+    if (c.answerLine === null) c.answerLine = idx
+    else if (c.answerLine !== idx) c.answerConflict = true
   }
 
   for (let i = 0; i < lines.length; i++) {
-    const text = texts[i]
+    let chars = lineChars(lines[i])
+    let text = texts[i]
     if (!text.trim()) continue
 
     const ans = RE_ANSWER.exec(text)
-    if (ans) {
-      if (cur) (cur as Draft).answerLine = letterIndex(ans[1])
-      continue
-    }
+    if (ans) { setAnswer(cur, ans[1]); continue }
+    if (RE_ANSWERISH.test(text)) continue
 
     const cau = RE_QUESTION_CAU.exec(text)
     if (cau) { start(Number(cau[1]), text.slice(cau[0].length)); continue }
 
     const c = cur as Draft | null
-    const opt = RE_OPTION.exec(text)
-    if (c && opt && letterIndex(opt[1]) === c.options.length) {
-      c.options.push(...splitOptions(lineChars(lines[i]), c.options.length))
-      continue
+    const trailing = c ? RE_TRAILING_ANSWER.exec(text) : null
+    if (trailing) {
+      setAnswer(c, trailing[1])
+      chars = chars.slice(0, trailing.index)
+      text = text.slice(0, trailing.index)
     }
 
-    const num = RE_QUESTION_NUM.exec(text)
+    const opt = RE_OPTION.exec(text)
+    if (c && opt) {
+      const idx = letterIndex(opt[1])
+      if (idx === 0 && c.options.length > 0 && c.answerLine === null) {
+        // A second "A" before any answer: the earlier "options" were part of the question (e.g. dialogue "A: … B: …").
+        c.text.push(...c.options.map((o) => charsText(o.label) + charsText(o.content)))
+        c.options = []
+      }
+      if (idx === c.options.length) {
+        c.options.push(...splitOptions(chars, c.options.length))
+        continue
+      }
+    }
+
+    const num = usesCau ? null : RE_QUESTION_NUM.exec(text)
     if (num) {
-      const n = Number(num[1])
-      if ((c ? n === c.num + 1 : true) && hasOptionSoon(i)) { start(n, text.slice(num[0].length)); continue }
+      const complete = c !== null && (c.options.length >= 2 || c.answerLine !== null)
+      if (complete || (!c && hasOptionSoon(i))) { start(Number(num[1]), text.slice(num[0].length)); continue }
     }
 
     if (!c) continue // header lines before the first question
+    if (c.answerLine !== null) continue // after the answer line: section headings, notes → not part of the question
     if (c.options.length) {
       const last = c.options[c.options.length - 1]
-      last.content.push({ ch: ' ', f: { bold: false, underline: false, colored: false, highlight: false } }, ...lineChars(lines[i]))
+      last.content.push({ ch: ' ', f: { bold: false, underline: false, colored: false, highlight: false } }, ...chars)
     } else {
       c.text.push(text)
     }

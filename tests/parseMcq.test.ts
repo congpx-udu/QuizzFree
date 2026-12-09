@@ -83,11 +83,17 @@ describe('parseMcq', () => {
     expect(r[0].correctIndex).toBe(2)
   })
 
-  test('question numbering variants', () => {
+  test('question numbering variants ("Câu" style)', () => {
     const opts = ['A. a', 'B. b', 'C. c', 'D. d', 'Đáp án: A']
-    const r = parseMcq(lines('Câu 1. một?', ...opts, 'Câu hỏi 2: hai?', ...opts, '3. ba?', ...opts, '4) bốn?', ...opts))
-    expect(r.map((q) => q.text)).toEqual(['một?', 'hai?', 'ba?', 'bốn?'])
+    const r = parseMcq(lines('Câu 1. một?', ...opts, 'Câu hỏi 2: hai?', ...opts, 'CÂU 3: ba?', ...opts))
+    expect(r.map((q) => q.text)).toEqual(['một?', 'hai?', 'ba?'])
     expect(r.every((q) => q.correctIndex === 0)).toBe(true)
+  })
+
+  test('question numbering variants (bare numbers)', () => {
+    const opts = ['A. a', 'B. b', 'C. c', 'D. d', 'Đáp án: A']
+    const r = parseMcq(lines('1. một?', ...opts, '2) hai?', ...opts))
+    expect(r.map((q) => q.text)).toEqual(['một?', 'hai?'])
   })
 
   test('multi-line question and option continuation', () => {
@@ -138,4 +144,61 @@ test('Word list labels are prepended before parsing', () => {
   const li = (label: string, ...p: Parameters<typeof L>) => ({ ...L(...p), list: { label } })
   const r = parseMcq([li('Câu 1:', 'x?'), li('A.', 'một'), li('B.', { text: 'hai', underline: true }), li('C.', 'ba'), li('D.', 'bốn')])
   expect(r[0]).toEqual({ text: 'x?', options: ['một', 'hai', 'ba', 'bốn'], correctIndex: 1, warnings: [] })
+})
+
+describe('review fixes', () => {
+  test('C1: long numbered question (>3 lines before A) does not swallow the rest; answers not overwritten', () => {
+    const r = parseMcq(lines('1. Q1?', 'A. a', 'B. b', 'Đáp án: A', '2. Read:', 'l1', 'l2', 'l3', 'A. x', 'B. y', 'Đáp án: B', '3. Q3?', 'A. m', 'B. n', 'Đáp án: B'))
+    expect(r.map((q) => [q.text, q.options, q.correctIndex])).toEqual([
+      ['Q1?', ['a', 'b'], 0],
+      ['Read: l1 l2 l3', ['x', 'y'], 1],
+      ['Q3?', ['m', 'n'], 1],
+    ])
+  })
+  test('C1: numbering restarts per section', () => {
+    const r = parseMcq(lines('1. a?', 'A. x', 'B. y', 'Đáp án: A', 'PHẦN II', '1. b?', 'A. x', 'B. y', 'Đáp án: B'))
+    expect(r.map((q) => q.correctIndex)).toEqual([0, 1])
+  })
+  test('C1: a second answer line for the same question warns instead of overwriting', () => {
+    const r = parseMcq(lines('Câu 1: x?', 'A. a', 'B. b', 'Đáp án: A', 'Đáp án: B'))
+    expect(r[0].correctIndex).toBe(0)
+    expect(r[0].warnings).toContain('answer-conflict')
+  })
+  test('I1: dialogue lines "A: / B:" stay in the question text', () => {
+    const r = parseMcq(lines('Câu 1: Choose the best response.', 'A: Would you like some tea?', 'B: ______', 'A. Yes, please', 'B. No, I am', 'C. I like it', 'D. Sure, I do', 'Đáp án: A'))
+    expect(r[0]).toEqual({
+      text: 'Choose the best response. A: Would you like some tea? B: ______',
+      options: ['Yes, please', 'No, I am', 'I like it', 'Sure, I do'], correctIndex: 0, warnings: [],
+    })
+  })
+  test('I2: numbered statements inside a "Câu N" question stay in the question', () => {
+    const r = parseMcq(lines('Câu 1: Cho các phát biểu sau:', '1. Nước sôi ở 100 độ.', '2. Trái đất quay.', '3. Mặt trời mọc ở hướng tây.', 'Số phát biểu đúng là', 'A. 1', 'B. 2', 'C. 3', 'Đáp án: B'))
+    expect(r).toHaveLength(1)
+    expect(r[0].text).toBe('Cho các phát biểu sau: 1. Nước sôi ở 100 độ. 2. Trái đất quay. 3. Mặt trời mọc ở hướng tây. Số phát biểu đúng là')
+    expect(r[0].correctIndex).toBe(1)
+  })
+  test('I3: bold labels on every option do not hide a bold answer', () => {
+    const r = parseMcq([
+      L('Câu 1: x?'),
+      L({ text: 'A.', bold: true }, ' a'), L({ text: 'B.', bold: true }, { text: ' Hà Nội', bold: true }),
+      L({ text: 'C.', bold: true }, ' c'), L({ text: 'D.', bold: true }, ' d'),
+    ])
+    expect(r[0].correctIndex).toBe(1)
+    expect(r[0].warnings).toEqual([])
+  })
+  test.each(['Đáp án đúng: B', 'Đáp án đúng là: B', 'Đáp án là B', 'Chọn B'])('I4: answer line variant "%s"', (line) => {
+    const r = parseMcq(lines('Câu 1: x?', 'A. a', 'B. b', 'C. c', 'D. 4', line))
+    expect(r[0].options).toEqual(['a', 'b', 'c', '4'])
+    expect(r[0].correctIndex).toBe(1)
+  })
+  test('I4: answer written at the end of the last option line', () => {
+    const r = parseMcq(lines('Câu 1: x?', 'A. a', 'B. b', 'C. c', 'D. d    Đáp án: C'))
+    expect(r[0].options).toEqual(['a', 'b', 'c', 'd'])
+    expect(r[0].correctIndex).toBe(2)
+  })
+  test('I4: unrecognised "Đáp án…" line never leaks into an option', () => {
+    const r = parseMcq(lines('Câu 1: x?', 'A. a', 'B. b', 'Đáp án: 1-A'))
+    expect(r[0].options).toEqual(['a', 'b'])
+    expect(r[0].warnings).toContain('no-answer')
+  })
 })
