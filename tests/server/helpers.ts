@@ -24,7 +24,7 @@ export async function startTestServer(opts: { ai?: AiScanner; config?: Partial<C
   const client = await new MongoClient(mongo.getUri()).connect()
   const col = collections(client.db('test'))
   await ensureIndexes(col)
-  const config = { ...loadConfig({ MONGODB_URI: mongo.getUri(), SESSION_SECRET: 'test-secret-test-secret' }), ...opts.config }
+  const config = { ...loadConfig({ MONGODB_URI: mongo.getUri(), SESSION_SECRET: 'test-secret-test-secret' }), registerPerIpDaily: 1000, ...opts.config }
   const app = createApp({ col, config, ai: opts.ai ?? noAi })
   const server: Server = await new Promise((r) => { const s = app.listen(0, () => r(s)) })
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`

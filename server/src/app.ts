@@ -4,6 +4,7 @@ import type { Config } from './config'
 import type { Collections } from './db'
 import type { AiScanner } from './ai/types'
 import { errorHandler, notFound } from './http'
+import { authRoutes } from './routes/auth'
 
 export interface AppDeps { col: Collections; config: Config; ai: AiScanner }
 
@@ -15,7 +16,7 @@ export function createApp(deps: AppDeps): express.Express {
   api.use(express.json({ limit: '5mb' }))
   api.use(cookieParser())
   api.get('/health', (_req, res) => { res.json({ ok: true }) })
-  void deps
+  api.use('/auth', authRoutes(deps))
   api.use(() => { throw notFound() })
   app.use('/api', api)
   app.use(errorHandler)

@@ -12,6 +12,8 @@ export interface Config {
   /** Public URL of this API (Render), used for direct AI scan uploads. Empty = same origin. */
   publicApiUrl: string
   production: boolean
+  /** Accounts one IP may create per Vietnam day. */
+  registerPerIpDaily: number
 }
 
 type Env = Record<string, string | undefined>
@@ -34,5 +36,6 @@ export function loadConfig(env: Env = process.env): Config {
     frontendOrigin: env.FRONTEND_ORIGIN?.trim() || 'http://localhost:5173',
     publicApiUrl: (env.PUBLIC_API_URL?.trim() ?? '').replace(/\/$/, ''),
     production: env.NODE_ENV === 'production',
+    registerPerIpDaily: num(env.REGISTER_PER_IP_DAILY, 3),
   }
 }

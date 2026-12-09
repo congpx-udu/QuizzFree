@@ -3,7 +3,8 @@
  * This separates data between people sharing one browser; it is NOT server-grade security and does not sync.
  * Replace with a real backend (Render + DB) later — keep the same function signatures.
  */
-export interface User { id: string; username: string; displayName: string; createdAt: number; onboarded: boolean }
+import type { User } from '../types'
+export type { User }
 interface StoredUser extends User { salt: string; hash: string }
 
 export type AuthErrorCode = 'username-taken' | 'invalid-username' | 'weak-password' | 'wrong-credentials'

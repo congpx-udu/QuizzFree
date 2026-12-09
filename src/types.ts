@@ -8,3 +8,5 @@ export interface Deck { id: string; name: string; type: 'mcq' | 'flashcard'; cre
 export interface Question extends ParsedQuestion { id: string; deckId: string; order: number }
 export interface Card { id: string; deckId: string; order: number; front: string; back: string; known: boolean; warnings: CardWarning[] }
 export interface Attempt { id: string; deckId: string; date: number; score: number; total: number; wrongQuestionIds: string[] }
+
+export interface User { id: string; username: string; displayName: string; createdAt: number; onboarded: boolean }
