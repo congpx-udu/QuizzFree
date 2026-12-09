@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Layers, ListChecks, Plus, Upload } from 'lucide-react'
 import { createDeck, listDecks, type DeckSummary } from '../../data/repo'
 import { useAuth } from '../../auth/AuthContext'
+import { reportError } from '../components/ErrorBanner'
 import { Button, Field, Page } from '../components/ui'
 
 function progressText(d: DeckSummary) {
@@ -63,7 +64,7 @@ export function HomePage() {
   const { user } = useAuth()
   const [decks, setDecks] = useState<DeckSummary[] | null>(null)
   const [creating, setCreating] = useState(false)
-  useEffect(() => { listDecks().then(setDecks) }, [])
+  useEffect(() => { listDecks().then(setDecks).catch(reportError) }, [])
   if (!decks) return null
   return (
     <Page wide>

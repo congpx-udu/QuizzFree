@@ -11,6 +11,7 @@ export type AttemptDoc = WithUser<Attempt>
 export interface AiUsageDoc { userId: string; day: string; count: number }
 export interface AiTicketDoc { _id: string; userId: string; expiresAt: Date }
 export interface RateLimitDoc { _id: string; count: number; expiresAt: Date }
+export interface SessionDoc { _id: string; userId: string; expiresAt: Date }
 
 export interface Collections {
   users: Collection<UserDoc>
@@ -21,13 +22,14 @@ export interface Collections {
   aiUsage: Collection<AiUsageDoc>
   aiTickets: Collection<AiTicketDoc>
   rateLimits: Collection<RateLimitDoc>
+  sessions: Collection<SessionDoc>
 }
 
 export function collections(db: Db): Collections {
   return {
     users: db.collection('users'), decks: db.collection('decks'), questions: db.collection('questions'),
     cards: db.collection('cards'), attempts: db.collection('attempts'), aiUsage: db.collection('aiUsage'),
-    aiTickets: db.collection('aiTickets'), rateLimits: db.collection('rateLimits'),
+    aiTickets: db.collection('aiTickets'), rateLimits: db.collection('rateLimits'), sessions: db.collection('sessions'),
   }
 }
 
@@ -44,6 +46,8 @@ export async function ensureIndexes(col: Collections) {
     col.aiUsage.createIndex({ userId: 1, day: 1 }, { unique: true }),
     col.aiTickets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     col.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    col.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    col.sessions.createIndex({ userId: 1 }),
   ])
 }
 

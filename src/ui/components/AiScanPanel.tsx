@@ -7,6 +7,9 @@ import type { Deck } from '../../types'
 import { Button, TextArea, Toggle } from './ui'
 
 const MAX_UPLOAD = 15 * 1024 * 1024
+/** Same caps as the server, checked here so the user gets the message without an upload. */
+const MAX_LINES = 4000
+const MAX_TEXT_BYTES = 6 * 1024 * 1024
 const IMAGE = /\.(png|jpe?g|webp)$/i
 const SUGGESTIONS: Record<Deck['type'], string[]> = {
   flashcard: ['Lấy từ và nghĩa tiếng Việt, bỏ ví dụ', 'Mỗi dòng là một từ, nghĩa ở dòng dưới'],
@@ -45,6 +48,8 @@ export function AiScanPanel({ mode, onResult }: { mode: Deck['type']; onResult: 
       else {
         try {
           text = linesToMarkup(await extractFile(file))
+          if (text.split('\n').length > MAX_LINES) throw new ApiError(400, 'too-long', `File quá dài (tối đa ${MAX_LINES} dòng), hãy tách nhỏ rồi quét.`)
+          if (new Blob([text]).size > MAX_TEXT_BYTES) throw new ApiError(413, 'file-too-large', 'Nội dung file quá lớn để quét, hãy tách nhỏ rồi quét.')
         } catch (e) {
           if (isPdf && e instanceof ImportError && e.code === 'no-text') send = file
           else throw e

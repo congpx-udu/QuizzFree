@@ -25,10 +25,12 @@ function Private({ children, shell = true }: { children: ReactNode; shell?: bool
   return shell ? <AppShell>{children}</AppShell> : <>{children}</>
 }
 
+/** After logging in, go back to the page the user was sent away from (e.g. an unsaved review). */
 function GuestOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
+  const from = (useLocation().state as { from?: string } | null)?.from
   if (loading) return <Splash />
-  return user ? <Navigate to="/" replace /> : <>{children}</>
+  return user ? <Navigate to={from && from !== '/login' ? from : '/'} replace /> : <>{children}</>
 }
 
 function AppRoutes() {

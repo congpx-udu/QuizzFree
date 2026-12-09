@@ -23,7 +23,7 @@ const invalid = () => new HttpError(400, 'invalid-backup', 'File sao lưu không
 
 export function backupRoutes({ col, config }: AppDeps): Router {
   const r = Router()
-  r.use(requireUser(config.sessionSecret))
+  r.use(requireUser(col, config))
 
   r.get('/', async (_req, res) => {
     const userId: string = res.locals.userId

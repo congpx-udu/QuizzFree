@@ -33,7 +33,12 @@ export class HttpBackend implements Backend {
       clearTimeout(timer)
       if (--this.pending === 0) this.slow(false)
     }
-    const data = await res.json().catch(() => null)
+    const isJson = (res.headers.get('content-type') ?? '').includes('json')
+    const data = isJson ? await res.json().catch(() => null) : null
+    // A 2xx that is not JSON is usually the web page itself: /api is not forwarded to the API server.
+    if (res.ok && data === null) {
+      throw new ApiError(res.status, 'bad-response', 'Máy chủ trả về dữ liệu không hợp lệ. Có thể địa chỉ API chưa được cấu hình đúng.')
+    }
     if (!res.ok) {
       const err = data?.error
       const e = new ApiError(res.status, err?.code ?? 'server-error', err?.message ?? 'Lỗi máy chủ, thử lại sau.')

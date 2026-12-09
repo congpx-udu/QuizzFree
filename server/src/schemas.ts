@@ -31,4 +31,4 @@ export const CreateDeck = z.object({
   sourceFileName: str(500).nullable(),
   questions: z.array(ParsedQuestion).max(5_000).optional(),
   cards: z.array(ParsedCard).max(10_000).optional(),
-})
+}).refine((d) => (d.type === 'mcq' ? !d.cards?.length : !d.questions?.length), { message: 'Mục không khớp loại bộ.' })

@@ -43,7 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u
   }, [])
   const logout = useCallback(async () => {
-    try { await backend().logout() } finally { setUser(null) }
+    // Offline or server down: still sign out on this device.
+    try { await backend().logout() } catch { /* ignore */ } finally { setUser(null) }
   }, [])
   const finishOnboarding = useCallback(async () => {
     setUser((u) => (u ? { ...u, onboarded: true } : u))
