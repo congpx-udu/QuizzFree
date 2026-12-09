@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
+import { ApiError } from '../../data/backend'
 
 const EVENT = 'qf:error'
 
 /** Report a failed action so the user sees it (e.g. server unreachable). */
 export function reportError(e: unknown) {
+  // An ended session already sends the user to the login page with its own message.
+  if (e instanceof ApiError && e.status === 401) return
   const message = e instanceof Error ? e.message : 'Có lỗi xảy ra, thao tác chưa được lưu.'
   window.dispatchEvent(new CustomEvent(EVENT, { detail: message }))
 }

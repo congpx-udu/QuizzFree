@@ -1,20 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { createDeck } from '../../data/repo'
 import type { ParsedCard, ParsedQuestion } from '../../types'
 import { CardEditor, QuestionEditor } from '../components/Editors'
 import { ActionBar, Button, Field, Page, Toggle } from '../components/ui'
 import type { Draft } from './ImportPage'
+import { useAuth } from '../../auth/AuthContext'
+import { clearReviewDraft, loadReviewDraft, saveReviewDraft } from '../reviewDraft'
 
 export function ReviewPage() {
   const loc = useLocation()
   const nav = useNavigate()
-  const initial = (loc.state as { draft?: Draft } | null)?.draft
+  const { user } = useAuth()
+  const [initial] = useState(() => (loc.state as { draft?: Draft } | null)?.draft ?? (user ? loadReviewDraft(user.id) : null))
   const [name, setName] = useState(initial?.name ?? '')
   const [questions, setQuestions] = useState<ParsedQuestion[]>(initial?.questions ?? [])
   const [cards, setCards] = useState<ParsedCard[]>(initial?.cards ?? [])
   const [onlyWarn, setOnlyWarn] = useState(false)
   const [error, setError] = useState('')
+  useEffect(() => {
+    if (initial && user) saveReviewDraft(user.id, { ...initial, name, questions, cards })
+  }, [initial, user, name, questions, cards])
   if (!initial) return <Navigate to="/import" replace />
 
   const isMcq = initial.type === 'mcq'
@@ -24,6 +30,7 @@ export function ReviewPage() {
   const save = async () => {
     try {
       const d = await createDeck({ name, type: initial.type, sourceFileName: initial.sourceFileName, questions: isMcq ? questions : undefined, cards: isMcq ? undefined : cards })
+      clearReviewDraft()
       nav(`/deck/${d.id}`, { replace: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không lưu được.')
@@ -57,7 +64,7 @@ export function ReviewPage() {
       </div>
       {error && <p role="alert" className="mt-4 text-bad">{error}</p>}
       <ActionBar>
-        <Button variant="secondary" onClick={() => nav('/import')}>Hủy</Button>
+        <Button variant="secondary" onClick={() => { clearReviewDraft(); nav('/import') }}>Hủy</Button>
         <Button className="flex-1" onClick={save} disabled={!items.length}>Lưu bộ</Button>
       </ActionBar>
     </Page>

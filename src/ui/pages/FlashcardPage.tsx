@@ -22,7 +22,7 @@ export function FlashcardPage() {
   useEffect(() => {
     repo.getCards(id).then((cs) => {
       setQueue(buildCardQueue(cs, round.opts)); setI(0); setFlipped(false); setUnknownCount(0)
-    })
+    }).catch(reportError)
   }, [id, round])
 
   const card = queue?.[i]

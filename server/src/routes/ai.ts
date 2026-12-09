@@ -42,7 +42,7 @@ const badTicket = () => new HttpError(401, 'bad-ticket', 'Phiên quét đã hế
 
 export function aiRoutes({ col, config, ai }: AppDeps): Router {
   const r = Router()
-  const auth = requireUser(config.sessionSecret)
+  const auth = requireUser(col, config)
 
   r.get('/quota', auth, async (_req, res) => {
     res.json({ used: await usedToday(col.aiUsage, res.locals.userId, vnDay()), limit: config.userDailyLimit, resetsAt: nextVnMidnight() })
@@ -109,6 +109,10 @@ export function aiRoutes({ col, config, ai }: AppDeps): Router {
       part = { text }
     }
 
+    // Watch for the client leaving from here on, including while the slot is being reserved.
+    const ac = new AbortController()
+    const onClose = () => { if (!res.writableEnded) ac.abort(new Error('client closed')) }
+    res.on('close', onClose)
     const day = vnDay()
     const slot = await reserve(col.aiUsage, userId, day, config.userDailyLimit, config.globalDailyLimit)
     if (!slot.ok) {
@@ -116,11 +120,8 @@ export function aiRoutes({ col, config, ai }: AppDeps): Router {
         ? new HttpError(429, 'ai-limit', `Bạn đã dùng hết ${config.userDailyLimit} lượt quét hôm nay.`)
         : new HttpError(429, 'ai-global-limit', 'AI đã hết lượt chung hôm nay, thử lại ngày mai.')
     }
-
-    const ac = new AbortController()
-    const onClose = () => { if (!res.writableEnded) ac.abort(new Error('client closed')) }
-    res.on('close', onClose)
     try {
+      if (ac.signal.aborted) throw ac.signal.reason
       const out = await runScan(ai, { mode, prompt, part }, config, ac.signal)
       const quota = { used: slot.used, limit: config.userDailyLimit, resetsAt: nextVnMidnight() }
       res.json({ [mode === 'mcq' ? 'questions' : 'cards']: out.items, notices: out.notices, usedFallback: out.usedFallback, quota })

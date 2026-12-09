@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { AppDeps } from '../app'
 import type { DeckSummary } from '../../../src/types'
 import type { CardDoc, DeckDoc, QuestionDoc } from '../db'
-import { notFound } from '../http'
+import { HttpError, notFound } from '../http'
 import { requireUser } from '../auth'
 import * as S from '../schemas'
 
@@ -14,11 +14,12 @@ export function out<T extends { _id: string; userId: string }>(d: T): Omit<T, '_
   return { id: _id, ...rest }
 }
 
+const wrongType = () => new HttpError(400, 'invalid-input', 'Mục này không thuộc loại bộ đã chọn.')
 const isDup = (e: unknown) => (e as { code?: number }).code === 11000
 
 export function deckRoutes({ col, config }: AppDeps): Router {
   const r = Router()
-  r.use(['/decks', '/questions', '/cards', '/attempts'], requireUser(config.sessionSecret))
+  r.use(['/decks', '/questions', '/cards', '/attempts'], requireUser(col, config))
 
   const ownDeck = async (userId: string, deckId: string) => {
     const d = await col.decks.findOne({ _id: deckId, userId })
@@ -111,7 +112,7 @@ export function deckRoutes({ col, config }: AppDeps): Router {
   r.put('/questions/:id', async (req, res) => {
     const userId: string = res.locals.userId
     const { id: _ignored, ...q } = S.Question.parse(req.body)
-    await ownDeck(userId, q.deckId)
+    if ((await ownDeck(userId, q.deckId)).type !== 'mcq') throw wrongType()
     try {
       await col.questions.updateOne({ _id: req.params.id, userId }, { $set: q }, { upsert: true })
     } catch (e) {
@@ -125,7 +126,7 @@ export function deckRoutes({ col, config }: AppDeps): Router {
   r.put('/cards/:id', async (req, res) => {
     const userId: string = res.locals.userId
     const { id: _ignored, ...c } = S.Card.parse(req.body)
-    await ownDeck(userId, c.deckId)
+    if ((await ownDeck(userId, c.deckId)).type !== 'flashcard') throw wrongType()
     try {
       await col.cards.updateOne({ _id: req.params.id, userId }, { $set: c }, { upsert: true })
     } catch (e) {
