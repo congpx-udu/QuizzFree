@@ -7,6 +7,7 @@ import { errorHandler, notFound } from './http'
 import { authRoutes } from './routes/auth'
 import { deckRoutes } from './routes/decks'
 import { backupRoutes } from './routes/backup'
+import { aiRoutes } from './routes/ai'
 
 export interface AppDeps { col: Collections; config: Config; ai: AiScanner }
 
@@ -20,6 +21,7 @@ export function createApp(deps: AppDeps): express.Express {
   api.get('/health', (_req, res) => { res.json({ ok: true }) })
   api.use('/auth', authRoutes(deps))
   api.use('/backup', backupRoutes(deps))
+  api.use('/ai', aiRoutes(deps))
   api.use(deckRoutes(deps))
   api.use(() => { throw notFound() })
   app.use('/api', api)
