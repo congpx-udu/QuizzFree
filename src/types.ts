@@ -17,3 +17,5 @@ export interface DeckSummary extends Deck {
   unresolvedCount: number
   lastScore: { score: number; total: number } | null
 }
+
+export interface BackupFile { app: 'QuizzFree'; version: 1; exportedAt: number; decks: Deck[]; questions: Question[]; cards: Card[]; attempts: Attempt[] }

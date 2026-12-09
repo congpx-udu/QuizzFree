@@ -2,11 +2,12 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cleanup, screen } from '@testing-library/react'
 import { renderApp, loggedIn } from './util'
 import * as repo from '../../src/data/repo'
+import { ApiError, backend } from '../../src/data/backend'
+import type { MemoryBackend } from '../memoryBackend'
 
 beforeEach(async () => {
   localStorage.clear()
-  const u = await loggedIn()
-  repo.setActiveUser(u.id)
+  await loggedIn()
 })
 afterEach(cleanup)
 
@@ -120,27 +121,29 @@ test('cannot start with no kind selected', async () => {
 
 import { vi } from 'vitest'
 
-test('I7: storage full → result still shown and a visible error banner', async () => {
+const offline = () => new ApiError(0, 'network', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')
+
+test('I7: saving the attempt fails (server unreachable) → result still shown and a visible error banner', async () => {
   const d = await oneQuestionDeck()
   const { user } = renderApp(`/deck/${d.id}`)
   await user.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
   await user.click(await screen.findByRole('button', { name: /Hà Nội/ }))
-  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError') })
+  const spy = vi.spyOn(backend(), 'saveAttempt').mockRejectedValue(offline())
   try {
     await user.click(screen.getByRole('button', { name: 'Xem kết quả' }))
     expect(await screen.findByText('1/1')).toBeInTheDocument()
-    expect(await screen.findByRole('alert')).toHaveTextContent('Bộ nhớ trình duyệt đã đầy')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được máy chủ')
   } finally { spy.mockRestore() }
 })
 
-test('I7: storage full while editing a deck → visible error banner', async () => {
+test('I7: saving an edit fails (server unreachable) → visible error banner', async () => {
   const d = await oneQuestionDeck()
   const { user } = renderApp(`/deck/${d.id}`)
   const input = await screen.findByLabelText('Nội dung câu 1')
-  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError') })
+  const spy = vi.spyOn(backend(), 'upsertQuestion').mockRejectedValue(offline())
   try {
     await user.type(input, '!')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Bộ nhớ trình duyệt đã đầy')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được máy chủ')
   } finally { spy.mockRestore() }
 })
 
@@ -152,4 +155,14 @@ test('deck page has visible ways back to the home screen', async () => {
   await user.click(screen.getByRole('link', { name: /Một câu/ }))
   await user.click(await screen.findByRole('link', { name: 'Trang chủ' }))
   expect(await screen.findByText('Hôm nay ôn gì?')).toBeInTheDocument()
+})
+
+test('session expires mid-use → back to login with a notice', async () => {
+  const d = await oneQuestionDeck()
+  const { user } = renderApp(`/deck/${d.id}`)
+  await screen.findByRole('button', { name: 'Bắt đầu' })
+  ;(backend() as MemoryBackend).expireSession()
+  await user.click(screen.getByRole('link', { name: 'Tất cả bộ' }))
+  expect(await screen.findByText('Phiên đăng nhập đã hết, hãy đăng nhập lại.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument()
 })

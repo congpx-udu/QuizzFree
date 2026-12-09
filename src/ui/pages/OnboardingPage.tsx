@@ -54,7 +54,7 @@ function Slide3() {
       <ul className="mt-5 space-y-4 text-lg">
         <li><span className="font-bold">Xem lại sau khi import.</span> <span className="text-ink-soft">Câu nào chưa chắc sẽ được tô vàng để bạn sửa, chạm vào đáp án để chọn lại.</span></li>
         <li><span className="font-bold">Làm bài, lật thẻ.</span> <span className="text-ink-soft">Có xáo câu, làm lại câu sai, ôn lại thẻ chưa thuộc.</span></li>
-        <li><span className="font-bold">Sao lưu thường xuyên.</span> <span className="text-ink-soft">Dữ liệu nằm trên trình duyệt này. Vào menu tài khoản → Sao lưu để tải file về.</span></li>
+        <li><span className="font-bold">Học ở đâu cũng được.</span> <span className="text-ink-soft">Dữ liệu lưu theo tài khoản, đăng nhập máy khác vẫn thấy đủ.</span></li>
       </ul>
     </>
   )
@@ -64,7 +64,7 @@ export function OnboardingPage() {
   const { user, finishOnboarding } = useAuth()
   const nav = useNavigate()
   const [step, setStep] = useState(0)
-  const done = () => { finishOnboarding(); nav('/', { replace: true }) }
+  const done = () => { void finishOnboarding().catch(() => {}); nav('/', { replace: true }) }
   const slides = [<Slide1 key={0} name={user?.displayName ?? ''} />, <Slide2 key={1} />, <Slide3 key={2} />]
   const last = step === slides.length - 1
   return (

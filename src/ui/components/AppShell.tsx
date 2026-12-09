@@ -44,7 +44,7 @@ function UserMenu() {
           <button role="menuitem" className={item} onClick={() => go('/welcome')}><BookOpen size={18} /> Hướng dẫn nhanh</button>
           <button role="menuitem" className={item} onClick={() => go('/guide')}><FileQuestion size={18} /> Định dạng file</button>
           <button role="menuitem" className={item} onClick={() => go('/backup')}><DatabaseBackup size={18} /> Sao lưu / Khôi phục</button>
-          <button role="menuitem" className={`${item} text-bad`} onClick={() => { logout(); nav('/login') }}><LogOut size={18} /> Đăng xuất</button>
+          <button role="menuitem" className={`${item} text-bad`} onClick={() => { void logout().finally(() => nav('/login')) }}><LogOut size={18} /> Đăng xuất</button>
         </div>
       )}
     </div>
