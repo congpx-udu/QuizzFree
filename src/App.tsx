@@ -14,17 +14,20 @@ import { FlashcardPage } from './ui/pages/FlashcardPage'
 import { GuidePage } from './ui/pages/GuidePage'
 import { BackupPage } from './ui/pages/BackupPage'
 import { ErrorBanner } from './ui/components/ErrorBanner'
+import { Splash } from './ui/components/Splash'
 
 function Private({ children, shell = true }: { children: ReactNode; shell?: boolean }) {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const loc = useLocation()
+  if (loading) return <Splash />
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
   if (!user.onboarded && loc.pathname !== '/welcome') return <Navigate to="/welcome" replace />
   return shell ? <AppShell>{children}</AppShell> : <>{children}</>
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
+  if (loading) return <Splash />
   return user ? <Navigate to="/" replace /> : <>{children}</>
 }
 

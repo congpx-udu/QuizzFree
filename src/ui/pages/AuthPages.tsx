@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { AUTH_MESSAGES, AuthError } from '../../auth/auth'
+import { ApiError } from '../../data/backend'
 import { useAuth } from '../../auth/AuthContext'
 import { Button, Field } from '../components/ui'
 
@@ -20,10 +20,10 @@ function AuthLayout({ title, children, footer }: { title: string; children: Reac
   )
 }
 
-const msg = (e: unknown) => (e instanceof AuthError ? AUTH_MESSAGES[e.code] : 'Có lỗi xảy ra, hãy thử lại.')
+const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Có lỗi xảy ra, hãy thử lại.')
 
 export function LoginPage() {
-  const { login } = useAuth()
+  const { login, expired } = useAuth()
   const nav = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -39,6 +39,7 @@ export function LoginPage() {
   }
   return (
     <AuthLayout title="Đăng nhập" footer={<>Chưa có tài khoản? <Link className="font-semibold text-brand" to="/register">Tạo tài khoản</Link></>}>
+      {expired && <p role="status" className="mb-4 rounded-xl bg-warn-soft p-3 text-[15px] text-warn">Phiên đăng nhập đã hết, hãy đăng nhập lại.</p>}
       <form onSubmit={submit} className="space-y-4">
         <Field label="Tên đăng nhập" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
         <Field label="Mật khẩu" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
@@ -76,7 +77,7 @@ export function RegisterPage() {
         {error && <p role="alert" className="text-sm text-bad">{error}</p>}
         <Button type="submit" className="w-full" disabled={busy}>{busy ? 'Đang tạo…' : 'Tạo tài khoản'}</Button>
         <p className="text-[13px] leading-5 text-ink-soft">
-          Tài khoản và dữ liệu được lưu ngay trên trình duyệt này, chưa đồng bộ sang máy khác. Hãy dùng "Sao lưu" để giữ dữ liệu.
+          Tài khoản và dữ liệu được lưu trên máy chủ, đăng nhập ở máy nào cũng thấy.
         </p>
       </form>
     </AuthLayout>

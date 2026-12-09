@@ -2,3 +2,9 @@ node_modules
 dist
 .superpowers
 *.tsbuildinfo
+
+# secrets
+.env
+.env.*
+!.env.example
+img-debug

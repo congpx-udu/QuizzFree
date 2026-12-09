@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import App from '../../src/App'
-import { markOnboarded, register } from '../../src/auth/auth'
+import { backend } from '../../src/data/backend'
 
 export function renderApp(path = '/') {
   const user = userEvent.setup({ applyAccept: false })
@@ -11,7 +11,6 @@ export function renderApp(path = '/') {
 }
 
 export async function loggedIn(onboarded = true) {
-  const u = await register({ username: 'tester', displayName: 'Tester', password: 'matkhau1' })
-  if (onboarded) markOnboarded(u.id)
-  return u
+  const u = await backend().register({ username: 'tester', displayName: 'Tester', password: 'matkhau1' })
+  return onboarded ? backend().markOnboarded() : u
 }

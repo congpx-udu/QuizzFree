@@ -38,7 +38,7 @@ export function BackupPage() {
   return (
     <Page>
       <h1 className="text-2xl font-extrabold">Sao lưu / Khôi phục</h1>
-      <p className="mt-2 text-ink-soft">Dữ liệu đang lưu trên trình duyệt này. Xóa dữ liệu trình duyệt hoặc đổi máy sẽ mất, nên hãy tải file sao lưu thường xuyên.</p>
+      <p className="mt-2 text-ink-soft">Dữ liệu đã lưu trên máy chủ theo tài khoản. Tải file sao lưu nếu muốn giữ thêm một bản riêng hoặc chuyển sang tài khoản khác.</p>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <Button onClick={download} className="min-h-14"><Download size={18} /> Tải file sao lưu</Button>
         <Button variant="secondary" className="min-h-14" onClick={() => input.current?.click()}><Upload size={18} /> Chọn file để khôi phục</Button>

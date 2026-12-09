@@ -144,13 +144,21 @@ teacher = giáo viên`}</Ex>
               ['Ít hơn 2 đáp án', 'Kiểm tra nhãn A. B. C. D. ở đầu dòng, đủ dấu chấm và dấu cách.'],
               ['Không tìm thấy câu hỏi nào', 'Mỗi câu phải bắt đầu ở đầu dòng bằng "Câu 1:" hoặc "1.".'],
               ['Không tách được từ – nghĩa', 'Thêm dấu ":" giữa từ và nghĩa, hoặc dùng kiểu 2 dòng có đánh số.'],
-              ['File PDF không có chữ', 'Dùng bản Word gốc, hoặc xuất lại PDF từ Word thay vì scan.'],
+              ['File PDF không có chữ', 'Dùng bản Word gốc, xuất lại PDF từ Word, hoặc dùng "Quét bằng AI" để đọc bản scan.'],
             ].map(([w, f]) => (
               <tr key={w} className="border-b border-line last:border-0"><td className="p-3 font-medium text-warn">{w}</td><td className="p-3">{f}</td></tr>
             ))}
           </tbody>
         </table>
       </div>
+      <H2 id="ai">Quét bằng AI</H2>
+      <ul className="mt-3 list-disc space-y-2 pl-5">
+        <li>Dùng khi file không theo các mẫu trên: bản scan, ảnh chụp đề, bảng phức tạp, hoặc chỉ muốn lấy một phần.</li>
+        <li>Import → chọn loại bộ → tab <b>Quét bằng AI</b> → chọn file (.docx, .pdf, ảnh) → gõ yêu cầu nếu cần, ví dụ "Lấy từ và nghĩa tiếng Việt, bỏ ví dụ".</li>
+        <li>File có chữ: AI nhận chữ kèm định dạng (đậm, gạch chân, màu), nên vẫn nhận ra đáp án được đánh dấu. Bản scan hoặc khi bật <b>Đọc như ảnh</b>: AI đọc thẳng trang file (tối đa 30 trang, 15 MB).</li>
+        <li>Mỗi tài khoản có 5 lượt mỗi ngày. Quét lỗi hoặc bấm Hủy không mất lượt.</li>
+        <li>AI có thể sai: luôn kiểm tra ở màn Xem lại. Câu AI không chắc đáp án sẽ được tô vàng.</li>
+      </ul>
       <p className="mt-6"><Link to="/import" className="font-semibold text-brand">Đến trang Import</Link></p>
     </Page>
   )
